@@ -17,7 +17,8 @@ export interface Product {
   family: OlfactiveFamily;
   /** Whole currency units (CAD). Format with formatPrice(). */
   price: number;
-  compareAt?: number;
+  /** Maximum retail price, >= price. Shown struck through when higher. */
+  mrp: number;
   size: string;
   image: string;
   hoverImage: string;

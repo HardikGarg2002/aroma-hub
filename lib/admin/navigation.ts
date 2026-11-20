@@ -11,5 +11,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { label: "Orders", href: "/admin/orders" },
   { label: "Products", href: "/admin/products" },
   { label: "Collections", href: "/admin/collections" },
+  { label: "Tags", href: "/admin/tags" },
   { label: "Coupons", href: "/admin/coupons" },
+  { label: "Storefront", href: "/admin/settings" },
 ];

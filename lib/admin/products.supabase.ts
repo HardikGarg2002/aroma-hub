@@ -18,16 +18,22 @@ const VARIANTS = "product_variants";
  * in the same round trip, so listing products stays one query.
  */
 const COLUMNS =
-  "id, product_code, name, inspired_by, description, currency, image_url, is_active, created_at, updated_at, product_collections(collections(id, name)), product_variants(id, size, price, stock_quantity, is_active)" as const;
+  "id, product_code, name, inspired_by, description, currency, image_url, notes_top, notes_heart, notes_base, is_bestseller, is_active, created_at, updated_at, product_collections(collections(id, name)), product_tags(tag_id), product_variants(id, size, price, mrp, stock_quantity, is_active)" as const;
 
 /** A row as selected by COLUMNS, before the embeds are flattened. */
-type Row = Omit<AdminProduct, "variants" | "collection_ids" | "collection_names"> & {
+type Row = Omit<AdminProduct, "variants" | "collection_ids" | "collection_names" | "tag_ids"> & {
+  product_tags: { tag_id: string }[] | null;
   product_collections: { collections: { id: string; name: string } | null }[] | null;
-  product_variants: (Omit<AdminVariant, "price"> & { price: number | string })[] | null;
+  product_variants:
+    | (Omit<AdminVariant, "price" | "mrp"> & {
+        price: number | string;
+        mrp: number | string;
+      })[]
+    | null;
 };
 
 function toProduct(row: Row): AdminProduct {
-  const { product_collections, product_variants, ...rest } = row;
+  const { product_collections, product_variants, product_tags, ...rest } = row;
 
   const collections = (product_collections ?? [])
     .map((m) => m.collections)
@@ -36,13 +42,23 @@ function toProduct(row: Row): AdminProduct {
 
   // Cheapest first, so "from $X" and the list column read naturally.
   const variants = (product_variants ?? [])
-    .map((v) => ({ ...v, price: Number(v.price) }))
+    .map((v) => ({
+      ...v,
+      price: Number(v.price),
+      mrp: Number(v.mrp),
+    }))
     .sort((a, b) => a.price - b.price);
 
   return {
     ...rest,
+    // Null-safe in case a row predates 0006_merchandising.sql's defaults.
+    notes_top: rest.notes_top ?? [],
+    notes_heart: rest.notes_heart ?? [],
+    notes_base: rest.notes_base ?? [],
+    is_bestseller: rest.is_bestseller ?? false,
     variants,
     collection_ids: collections.map((c) => c.id),
+    tag_ids: (product_tags ?? []).map((t) => t.tag_id),
     collection_names: collections.map((c) => c.name),
   };
 }
@@ -52,6 +68,25 @@ function toProduct(row: Row): AdminProduct {
  * edited price updates in place and a removed size is deleted -- which cascades
  * nothing, since orders snapshot their line items.
  */
+/** Make `tagIds` exactly the product's tags. */
+async function writeTags(productId: string, tagIds: string[]) {
+  const db = supabaseAdmin();
+
+  let remove = db.from("product_tags").delete().eq("product_id", productId);
+  if (tagIds.length) remove = remove.not("tag_id", "in", `(${tagIds.join(",")})`);
+  const { error: removeError } = await remove;
+  if (removeError) throw new Error(`Failed to update tags: ${removeError.message}`);
+
+  if (!tagIds.length) return;
+  const { error } = await db
+    .from("product_tags")
+    .upsert(
+      tagIds.map((tag_id) => ({ product_id: productId, tag_id })),
+      { onConflict: "product_id,tag_id", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(`Failed to update tags: ${error.message}`);
+}
+
 async function writeVariants(productId: string, variants: AdminProductInput["variants"]) {
   const db = supabaseAdmin();
   const sizes = variants.map((v) => v.size);
@@ -70,6 +105,7 @@ async function writeVariants(productId: string, variants: AdminProductInput["var
       product_id: productId,
       size: v.size,
       price: v.price,
+      mrp: v.mrp,
       stock_quantity: v.stock_quantity,
       is_active: v.is_active,
     })),
@@ -147,7 +183,7 @@ async function syncMemberships(
 }
 
 export async function createProduct(input: AdminProductInput): Promise<AdminProduct> {
-  const { collection_ids, variants, ...columns } = input;
+  const { collection_ids, variants, tag_ids, ...columns } = input;
 
   const { data, error } = await supabaseAdmin()
     .from(TABLE)
@@ -158,6 +194,7 @@ export async function createProduct(input: AdminProductInput): Promise<AdminProd
   if (error) throw new Error(`Failed to create product: ${error.message}`);
 
   await writeVariants(data.id, variants);
+  await writeTags(data.id, tag_ids);
   await syncMemberships(
     { column: "product_id", value: data.id },
     "collection_id",
@@ -174,7 +211,7 @@ export async function updateProduct(
   id: string,
   input: AdminProductInput,
 ): Promise<AdminProduct | null> {
-  const { collection_ids, variants, ...columns } = input;
+  const { collection_ids, variants, tag_ids, ...columns } = input;
 
   const { data, error } = await supabaseAdmin()
     .from(TABLE)
@@ -187,6 +224,7 @@ export async function updateProduct(
   if (!data) return null;
 
   await writeVariants(id, variants);
+  await writeTags(id, tag_ids);
   await syncMemberships(
     { column: "product_id", value: id },
     "collection_id",

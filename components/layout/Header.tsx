@@ -13,12 +13,19 @@ import { CartSheet } from "@/components/cart/CartSheet";
 import { SearchDialog } from "@/components/search/SearchDialog";
 import { useSearchUi } from "@/lib/ui/search-store";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import type { NavLink } from "@/lib/navigation";
 
 /**
  * Sticky header that retracts on scroll down and returns on scroll up,
  * gaining a translucent backdrop once away from the top of the page.
  */
-export function Header() {
+export function Header({
+  announcements,
+  navLinks,
+}: {
+  announcements: readonly string[] | null;
+  navLinks: readonly NavLink[];
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const searchOpen = useSearchUi((s) => s.open);
   const openSearch = useSearchUi((s) => s.openSearch);
@@ -53,7 +60,7 @@ export function Header() {
         animate={{ y: hidden ? "-100%" : "0%" }}
         transition={{ duration: 0.5, ease: EASE_OUT }}
       >
-        <AnnouncementBar />
+        {announcements && <AnnouncementBar messages={announcements} />}
 
         <div
           className={cn(
@@ -74,16 +81,16 @@ export function Header() {
               <span className="block h-px w-4 bg-ink" />
             </button>
 
-            <NavLinks className="hidden lg:flex" />
+            <NavLinks links={navLinks} className="hidden lg:flex" />
           </div>
 
           {/* Centre: wordmark */}
           <Link
             href="/"
-            className="shrink-0 px-4 font-display leading-none tracking-[0.22em] transition-all duration-500"
-            style={{ fontSize: isAtTop ? "clamp(1.4rem, 3vw, 2rem)" : "1.35rem" }}
+            className="shrink-0 px-4 font-display uppercase leading-none tracking-[0.18em] transition-all duration-500"
+            style={{ fontSize: isAtTop ? "clamp(1.15rem, 2.6vw, 1.85rem)" : "1.2rem" }}
           >
-            AROMA
+            Aromahub
           </Link>
 
           {/* Right: utilities */}
@@ -107,7 +114,7 @@ export function Header() {
         </div>
       </m.header>
 
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <MobileMenu links={navLinks} open={menuOpen} onClose={() => setMenuOpen(false)} />
       {/* Outside the header: its transform would otherwise anchor the fixed sheet. */}
       <CartSheet />
       <SearchDialog open={searchOpen} onClose={closeSearch} />

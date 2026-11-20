@@ -167,7 +167,13 @@ export function ProductCard({
             // The static catalogue has one size at one price, so it maps to a
             // single variant. Its id is only used to match the chosen size.
             variants: [
-              { id: product.id, size: product.size, price: product.price, in_stock: true },
+              {
+                id: product.id,
+                size: product.size,
+                price: product.price,
+                mrp: product.mrp,
+                in_stock: true,
+              },
             ],
           }}
         />
@@ -187,9 +193,9 @@ export function ProductCard({
 
           <div className="shrink-0 text-right">
             <p className="text-[14px] tabular-nums">{formatPrice(product.price)}</p>
-            {product.compareAt ? (
+            {product.mrp > product.price ? (
               <p className="text-[12px] text-muted line-through tabular-nums">
-                {formatPrice(product.compareAt)}
+                {formatPrice(product.mrp)}
               </p>
             ) : null}
             <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-muted">

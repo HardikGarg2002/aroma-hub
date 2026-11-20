@@ -2,7 +2,7 @@ import "server-only";
 
 import { listCollections } from "@/lib/admin/collections";
 import { listProducts } from "@/lib/admin/products";
-import { toShopVariants, type CollectionRef, type ShopProduct } from "@/lib/catalog";
+import { activeTagMap, shopProductWith, type CollectionRef, type ShopProduct } from "@/lib/catalog";
 
 /**
  * Storefront search over active products and collections. The catalogue is
@@ -28,7 +28,7 @@ export interface SearchResults {
 }
 
 /** Heavier fields rank higher; a product must match every word somewhere. */
-const WEIGHTS = { name: 10, inspired_by: 6, collections: 4, code: 4, description: 1 } as const;
+const WEIGHTS = { name: 10, inspired_by: 6, collections: 4, tags: 4, code: 4, notes: 2, description: 1 } as const;
 
 export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
   const query = String(rawQuery ?? "").slice(0, MAX_QUERY_LENGTH).trim();
@@ -36,7 +36,7 @@ export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
   const tokens = [...new Set(q.split(" ").filter(Boolean))].slice(0, 8);
   if (!tokens.length) return { query, products: [], collections: [] };
 
-  const [products, collections] = await Promise.all([listProducts(), listCollections()]);
+  const [products, collections, tags] = await Promise.all([listProducts(), listCollections(), activeTagMap()]);
   const live = new Map<string, CollectionRef>(
     collections.filter((c) => c.is_active).map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]),
   );
@@ -49,7 +49,9 @@ export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
       name: normalize(p.name),
       inspired_by: normalize(p.inspired_by ?? ""),
       collections: normalize(refs.map((c) => c.name).join(" ")),
+      tags: normalize(p.tag_ids.map((id) => tags.get(id)?.name ?? "").join(" ")),
       code: normalize(p.product_code),
+      notes: normalize([...p.notes_top, ...p.notes_heart, ...p.notes_base].join(" ")),
       description: normalize(p.description ?? ""),
     };
 
@@ -73,21 +75,7 @@ export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
     if (fields.name === q) score += 50;
     else if (fields.name.startsWith(q)) score += 20;
 
-    const variants = toShopVariants(p);
-    scored.push({
-      score,
-      product: {
-        id: p.id,
-        name: p.name,
-        inspired_by: p.inspired_by,
-        price: variants[0]?.price ?? 0,
-        currency: p.currency,
-        variants,
-        size_options: variants.map((v) => v.size),
-        image_url: p.image_url,
-        collections: refs,
-      },
-    });
+    scored.push({ score, product: shopProductWith(p, refs, tags) });
   }
   scored.sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name));
 

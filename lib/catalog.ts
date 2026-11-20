@@ -1,7 +1,9 @@
 import "server-only";
 
+import { cache } from "react";
 import { listCollections } from "@/lib/admin/collections";
 import { getProduct, listProducts } from "@/lib/admin/products";
+import { listTagGroups, listTags } from "@/lib/admin/tags";
 import type { AdminProduct } from "@/types/admin";
 
 /**
@@ -44,11 +46,90 @@ export interface CollectionRef {
   slug: string;
 }
 
+/** An active tag as products carry it. */
+export interface TagRef {
+  id: string;
+  name: string;
+  slug: string;
+  group_id: string;
+  group_slug: string;
+}
+
+export interface ShopTag extends TagRef {
+  description: string | null;
+  image_url: string | null;
+  /** Also matches every other tag in its group (Unisex). */
+  is_universal: boolean;
+}
+
+export interface ShopTagGroup {
+  id: string;
+  name: string;
+  slug: string;
+  selection: "single" | "multi";
+  show_in_filters: boolean;
+  /** Active tags only, in admin order. */
+  tags: ShopTag[];
+}
+
+/**
+ * Tag groups with their active tags, for filters, header links and mood
+ * tiles. Empty (rather than an error) before 0007_tags.sql has been run.
+ */
+export const getTagTaxonomy = cache(async (): Promise<ShopTagGroup[]> => {
+  try {
+    const [groups, tags] = await Promise.all([listTagGroups(), listTags()]);
+    return groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      slug: g.slug,
+      selection: g.selection,
+      show_in_filters: g.show_in_filters,
+      tags: tags
+        .filter((t) => t.group_id === g.id && t.is_active)
+        .map((t) => ({
+          id: t.id,
+          name: t.name,
+          slug: t.slug,
+          group_id: g.id,
+          group_slug: g.slug,
+          description: t.description,
+          image_url: t.image_url,
+          is_universal: t.is_universal,
+        })),
+    }));
+  } catch (error) {
+    console.error("[catalog] tags unavailable:", error);
+    return [];
+  }
+});
+
+/** Active tags by id, for attaching to products. */
+export async function activeTagMap(): Promise<Map<string, TagRef>> {
+  const groups = await getTagTaxonomy();
+  return new Map(
+    groups.flatMap((g) =>
+      g.tags.map((t): [string, TagRef] => [
+        t.id,
+        { id: t.id, name: t.name, slug: t.slug, group_id: t.group_id, group_slug: t.group_slug },
+      ]),
+    ),
+  );
+}
+
+/** The active tags of one group, e.g. "gender" for the header links. */
+export async function getTagGroupBySlug(slug: string): Promise<ShopTagGroup | null> {
+  return (await getTagTaxonomy()).find((g) => g.slug === slug) ?? null;
+}
+
 /** A purchasable size as the storefront needs it. */
 export interface ShopVariant {
   id: string;
   size: string;
+  /** Selling price -- what checkout bills. */
   price: number;
+  /** Maximum retail price, >= price; struck through when higher. */
+  mrp: number;
   /** Out-of-stock sizes still render, but can't be added to the cart. */
   in_stock: boolean;
 }
@@ -59,6 +140,8 @@ export interface ShopProduct {
   inspired_by: string | null;
   /** Lowest active price -- an entry point, not what any given size costs. */
   price: number;
+  /** MRP of that cheapest size. */
+  mrp: number;
   currency: string;
   /** Active sizes, cheapest first. Price comes from the chosen one. */
   variants: ShopVariant[];
@@ -66,11 +149,17 @@ export interface ShopProduct {
   image_url: string | null;
   /** Active collections only. */
   collections: CollectionRef[];
+  /** Active tags only. */
+  tags: TagRef[];
+  is_bestseller: boolean;
+  /** ISO-8601, for "newest" sorting. */
+  created_at: string;
 }
 
 export interface ProductDetail extends ShopProduct {
   product_code: string;
   description: string | null;
+  notes: { top: string[]; heart: string[]; base: string[] };
 }
 
 async function activeCollectionMap() {
@@ -80,18 +169,35 @@ async function activeCollectionMap() {
   );
 }
 
-function toShopProduct(p: AdminProduct, live: Map<string, CollectionRef>): ShopProduct {
+function toShopProduct(
+  p: AdminProduct,
+  live: Map<string, CollectionRef>,
+  tags: Map<string, TagRef>,
+): ShopProduct {
+  return shopProductWith(p, p.collection_ids.flatMap((id) => live.get(id) ?? []), tags);
+}
+
+/** Storefront shape of a product, given its (already filtered) collections and the active tags. */
+export function shopProductWith(
+  p: AdminProduct,
+  collections: CollectionRef[],
+  tags: Map<string, TagRef> = new Map(),
+): ShopProduct {
   const variants = toShopVariants(p);
   return {
     id: p.id,
     name: p.name,
     inspired_by: p.inspired_by,
     price: variants[0]?.price ?? 0,
+    mrp: variants[0]?.mrp ?? 0,
     currency: p.currency,
     variants,
     size_options: variants.map((v) => v.size),
     image_url: p.image_url,
-    collections: p.collection_ids.flatMap((id) => live.get(id) ?? []),
+    collections,
+    tags: p.tag_ids.flatMap((id) => tags.get(id) ?? []),
+    is_bestseller: p.is_bestseller,
+    created_at: p.created_at,
   };
 }
 
@@ -99,14 +205,20 @@ function toShopProduct(p: AdminProduct, live: Map<string, CollectionRef>): ShopP
 export function toShopVariants(p: AdminProduct): ShopVariant[] {
   return p.variants
     .filter((v) => v.is_active)
-    .map((v) => ({ id: v.id, size: v.size, price: v.price, in_stock: v.stock_quantity > 0 }))
+    .map((v) => ({
+      id: v.id,
+      size: v.size,
+      price: v.price,
+      mrp: v.mrp,
+      in_stock: v.stock_quantity > 0,
+    }))
     .sort((a, b) => a.price - b.price);
 }
 
 /** Every active product, newest first. */
 export async function getShopProducts(): Promise<ShopProduct[]> {
-  const [products, live] = await Promise.all([listProducts(), activeCollectionMap()]);
-  return products.filter((p) => p.is_active).map((p) => toShopProduct(p, live));
+  const [products, live, tags] = await Promise.all([listProducts(), activeCollectionMap(), activeTagMap()]);
+  return products.filter((p) => p.is_active).map((p) => toShopProduct(p, live, tags));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -116,24 +228,55 @@ export async function getProductDetail(id: string): Promise<ProductDetail | null
   // The DB id column is a uuid; anything else would be a query error, not a miss.
   if (!UUID.test(id)) return null;
 
-  const [product, live] = await Promise.all([getProduct(id), activeCollectionMap()]);
+  const [product, live, tags] = await Promise.all([getProduct(id), activeCollectionMap(), activeTagMap()]);
   if (!product?.is_active) return null;
 
   return {
-    ...toShopProduct(product, live),
+    ...toShopProduct(product, live, tags),
     product_code: product.product_code,
     description: product.description,
+    notes: { top: product.notes_top, heart: product.notes_heart, base: product.notes_base },
   };
 }
 
 /**
- * Other active products to show under a product: ones sharing a collection
- * first, then the newest, so the row is full even for uncategorised items.
+ * Other active products to show under a product, most alike first: shared
+ * collections and tags (mood, gender, family) both count, newest breaks ties,
+ * so the row is full even for untagged items.
  */
 export async function getRelatedProducts(product: ShopProduct, limit = 4): Promise<ShopProduct[]> {
   const others = (await getShopProducts()).filter((p) => p.id !== product.id);
-  const ids = new Set(product.collections.map((c) => c.id));
-  const shared = others.filter((p) => p.collections.some((c) => ids.has(c.id)));
-  const rest = others.filter((p) => !shared.includes(p));
-  return [...shared, ...rest].slice(0, limit);
+  const collections = new Set(product.collections.map((c) => c.id));
+  const tags = new Set(product.tags.map((t) => t.id));
+  const score = (p: ShopProduct) =>
+    p.collections.filter((c) => collections.has(c.id)).length * 2 + p.tags.filter((t) => tags.has(t.id)).length;
+  // getShopProducts is newest first and sort is stable, so ties stay newest first.
+  return others
+    .map((p) => ({ p, s: score(p) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit)
+    .map(({ p }) => p);
+}
+
+/** Products flagged as bestsellers in the admin, newest first. */
+export async function getBestsellerProducts(limit = 8): Promise<ShopProduct[]> {
+  return (await getShopProducts()).filter((p) => p.is_bestseller).slice(0, limit);
+}
+
+/**
+ * An active collection and its active products, looked up by id, falling back
+ * to `fallbackSlug` when no id is configured (or the configured one is gone).
+ */
+export async function getCollectionWithProducts(
+  id: string | null,
+  fallbackSlug: string,
+  limit = 4,
+): Promise<{ collection: CollectionRef; products: ShopProduct[] } | null> {
+  const live = await activeCollectionMap();
+  const collection =
+    (id ? live.get(id) : undefined) ?? [...live.values()].find((c) => c.slug === fallbackSlug);
+  if (!collection) return null;
+
+  const products = (await getShopProducts()).filter((p) => p.collections.some((c) => c.id === collection.id));
+  return { collection, products: products.slice(0, limit) };
 }

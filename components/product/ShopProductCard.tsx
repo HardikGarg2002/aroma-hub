@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ShopProduct } from "@/lib/catalog";
 import { BLUR, canOptimize } from "@/lib/images";
-import { formatMoney } from "@/lib/admin/format";
+import { Price, discountPercent } from "@/components/product/Price";
 import { CartControl } from "@/components/cart/CartControl";
 
 /**
@@ -12,11 +12,17 @@ import { CartControl } from "@/components/cart/CartControl";
 export function ShopProductCard({
   product,
   sizes = "(max-width: 1024px) 46vw, 23vw",
+  index,
 }: {
   product: ShopProduct;
   sizes?: string;
+  /** Oversized rank numeral (bestsellers rail). */
+  index?: number;
 }) {
-  const { id, name, inspired_by, price, currency, size_options, image_url, collections } = product;
+  const { id, name, inspired_by, price, mrp, currency, size_options, image_url, collections, is_bestseller } =
+    product;
+  const pct = discountPercent(price, mrp);
+  const tag = is_bestseller ? "Bestseller" : collections[0]?.name;
 
   return (
     <article className="group">
@@ -39,11 +45,24 @@ export function ShopProductCard({
             </div>
           )}
 
-          {collections[0] && (
+          {tag && (
             <span className="absolute left-3 top-3 rounded-full bg-bone/90 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-ink backdrop-blur-sm">
-              {collections[0].name}
+              {tag}
             </span>
           )}
+
+          {pct !== null ? (
+            <span className="absolute right-3 top-3 rounded-full bg-accent px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-bone">
+              −{pct}%
+            </span>
+          ) : index !== undefined ? (
+            <span
+              aria-hidden
+              className="absolute right-4 top-3 font-display text-5xl font-light leading-none text-ink/25"
+            >
+              {String(index + 1).padStart(2, "0")}
+            </span>
+          ) : null}
 
           <span
             aria-hidden
@@ -61,7 +80,7 @@ export function ShopProductCard({
             )}
           </div>
           <div className="shrink-0 text-right">
-            <p className="text-[14px] tabular-nums">{formatMoney(price, currency)}</p>
+            <Price price={price} mrp={mrp} currency={currency} className="justify-end" />
             {size_options.length > 0 && (
               <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-muted">
                 {size_options.length === 1 ? size_options[0] : `${size_options.length} sizes`}

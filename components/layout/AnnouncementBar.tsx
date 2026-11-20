@@ -2,20 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { ANNOUNCEMENTS } from "@/lib/navigation";
 import { EASE_OUT } from "@/lib/motion";
 
-/** Thin ink bar that rotates through shipping/offer messages. */
-export function AnnouncementBar() {
+/** Thin ink bar that rotates through shipping/offer messages (set in admin). */
+export function AnnouncementBar({ messages }: { messages: readonly string[] }) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    const id = window.setInterval(
-      () => setIndex((i) => (i + 1) % ANNOUNCEMENTS.length),
-      4200,
-    );
+    if (messages.length < 2) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % messages.length), 4200);
     return () => window.clearInterval(id);
-  }, []);
+  }, [messages.length]);
 
   return (
     <div className="relative z-50 h-9 overflow-hidden bg-ink text-bone">
@@ -31,7 +28,7 @@ export function AnnouncementBar() {
             exit={{ y: -14, opacity: 0 }}
             transition={{ duration: 0.5, ease: EASE_OUT }}
           >
-            {ANNOUNCEMENTS[index]}
+            {messages[index % messages.length]}
           </m.p>
         </AnimatePresence>
       </div>

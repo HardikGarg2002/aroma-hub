@@ -7,6 +7,7 @@ import { fromPrice, type AdminCollection, type AdminProduct } from "@/types/admi
 import { formatMoney } from "@/lib/admin/format";
 import { cn } from "@/lib/cn";
 import { ProductThumb } from "./ProductThumb";
+import { ImageField } from "./ImageField";
 import { Field, Section, input } from "./form";
 
 type Props = {
@@ -42,7 +43,6 @@ export function CollectionForm({ collection, products }: Props) {
   const [slug, setSlug] = useState(values.slug);
   // Slug follows the name until the admin edits it by hand.
   const [slugTouched, setSlugTouched] = useState(Boolean(collection));
-  const [imageUrl, setImageUrl] = useState(values.image_url);
   const [memberIds, setMemberIds] = useState<string[]>(values.product_ids);
 
   return (
@@ -109,17 +109,7 @@ export function CollectionForm({ collection, products }: Props) {
         </Section>
 
         <Section title="Image">
-          <ProductThumb src={/^https?:\/\//i.test(imageUrl) ? imageUrl : null} alt="Preview" size={120} />
-          <Field label="Image URL" hint="Optional" error={errors.image_url}>
-            <input
-              name="image_url"
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://…"
-              className={input(errors.image_url)}
-            />
-          </Field>
+          <ImageField name="image_url" defaultValue={values.image_url} error={errors.image_url} folder="collections" />
         </Section>
       </div>
 

@@ -2,22 +2,38 @@ import { MotionProvider } from "@/components/providers/MotionProvider";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { WhatsAppFloat } from "@/components/layout/WhatsAppFloat";
+import { PromoPopup } from "@/components/promo/PromoPopup";
 import { Cursor } from "@/components/ui/Cursor";
 import { LoaderCurtain } from "@/components/ui/LoaderCurtain";
+import { getSiteSettings } from "@/lib/settings";
+import { getTagGroupBySlug } from "@/lib/catalog";
+import { buildNavLinks } from "@/lib/navigation";
+import { whatsappLink } from "@/types/settings";
 
 /** Public storefront shell: smooth scroll, custom cursor, header and footer. */
-export default function SiteLayout({ children }: LayoutProps<"/">) {
+export default async function SiteLayout({ children }: LayoutProps<"/">) {
+  const [settings, gender] = await Promise.all([getSiteSettings(), getTagGroupBySlug("gender")]);
+  const navLinks = buildNavLinks(gender);
+  const { announcement, whatsapp, popup } = settings;
+
+  const announcements = announcement.enabled && announcement.messages.length ? announcement.messages : null;
+  const chatHref = whatsapp.floating ? whatsappLink(whatsapp, whatsapp.general_message) : null;
+
   return (
     <MotionProvider>
       <SmoothScroll>
         <LoaderCurtain />
         <Cursor />
 
-        <Header />
+        <Header announcements={announcements} navLinks={navLinks} />
 
         <main className="flex-1">{children}</main>
 
         <Footer />
+
+        {chatHref && <WhatsAppFloat href={chatHref} />}
+        {popup.enabled && popup.title && <PromoPopup popup={popup} />}
       </SmoothScroll>
     </MotionProvider>
   );

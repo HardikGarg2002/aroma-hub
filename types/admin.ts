@@ -5,7 +5,13 @@
 export interface AdminVariant {
   id: string;
   size: string;
+  /** Selling price: what the customer pays. */
   price: number;
+  /**
+   * Maximum retail price. Always >= `price`; when greater, the storefront
+   * shows it struck through with the discount. Checkout never bills it.
+   */
+  mrp: number;
   stock_quantity: number;
   is_active: boolean;
 }
@@ -31,7 +37,15 @@ export interface AdminProduct {
   collection_ids: string[];
   /** Names for the ids above, in the same order. Read-only; for display. */
   collection_names: string[];
+  /** Tags (gender, mood, family, ...) via the product_tags join table. */
+  tag_ids: string[];
   image_url: string | null;
+  /** Scent notes, shown as a pyramid on the product page. */
+  notes_top: string[];
+  notes_heart: string[];
+  notes_base: string[];
+  /** Hand-picked for the homepage Bestsellers rail and badged on cards. */
+  is_bestseller: boolean;
   is_active: boolean;
   /** ISO-8601 */
   created_at: string;
@@ -54,6 +68,48 @@ export function fromPrice(product: Pick<AdminProduct, "variants">): number | nul
   const prices = product.variants.filter((v) => v.is_active).map((v) => v.price);
   return prices.length ? Math.min(...prices) : null;
 }
+
+/**
+ * A group of tags, e.g. Gender or Mood. Each group is one filter on the shop
+ * page, keyed in the URL by its slug: /shop?gender=women&mood=fresh-clean.
+ */
+export interface AdminTagGroup {
+  id: string;
+  name: string;
+  slug: string;
+  /** "single": at most one tag per product (Gender). "multi": any number. */
+  selection: "single" | "multi";
+  show_in_filters: boolean;
+  sort_order: number;
+  /** ISO-8601 */
+  created_at: string;
+  /** ISO-8601 */
+  updated_at: string;
+}
+
+export type AdminTagGroupInput = Omit<AdminTagGroup, "id" | "created_at" | "updated_at">;
+
+/** A product attribute within a group, e.g. Women (Gender) or Fresh & clean (Mood). */
+export interface AdminTag {
+  id: string;
+  group_id: string;
+  name: string;
+  /** Unique within its group; the value in the filter URL. */
+  slug: string;
+  description: string | null;
+  /** Used by the homepage mood tiles; optional elsewhere. */
+  image_url: string | null;
+  /** Products with this tag also match every other tag in the group (Unisex). */
+  is_universal: boolean;
+  is_active: boolean;
+  sort_order: number;
+  /** ISO-8601 */
+  created_at: string;
+  /** ISO-8601 */
+  updated_at: string;
+}
+
+export type AdminTagInput = Omit<AdminTag, "id" | "created_at" | "updated_at">;
 
 /**
  * Product collection. Membership lives in the product_collections join table,

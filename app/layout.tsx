@@ -19,14 +19,14 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "AROMA — Extrait de Parfum, made in Canada",
-    template: "%s · AROMA",
+    default: "Aromahub — Extrait de Parfum, made in Canada",
+    template: "%s · Aromahub",
   },
   description:
     "Extrait-strength fragrances built around single olfactive families. Explore floral, woody, amber and fresh compositions, shipped across Canada.",
   keywords: ["perfume", "fragrance", "extrait de parfum", "eau de parfum", "Canada"],
   openGraph: {
-    title: "AROMA — Extrait de Parfum",
+    title: "Aromahub — Extrait de Parfum",
     description:
       "Extrait-strength fragrances built around single olfactive families.",
     type: "website",

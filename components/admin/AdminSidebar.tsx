@@ -14,8 +14,8 @@ export function AdminSidebar({ username }: { username: string }) {
   return (
     <aside className="border-b border-line bg-paper md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:border-r md:border-b-0">
       <div className="flex items-center justify-between px-5 py-4 md:py-6">
-        <Link href="/admin" className="font-display text-2xl tracking-[0.2em]">
-          AROMA
+        <Link href="/admin" className="font-display text-2xl tracking-[0.14em] uppercase">
+          Aromahub
           <span className="ml-2 align-middle font-sans text-[10px] font-medium tracking-[0.2em] text-muted">
             ADMIN
           </span>

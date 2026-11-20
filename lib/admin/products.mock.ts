@@ -1,5 +1,7 @@
 import { PRODUCT_IMAGES } from "@/lib/images";
+import { PRODUCTS } from "@/lib/products";
 import { COLLECTION_SEED_NAMES, collectionSeedId, peekCollections } from "./collections.mock";
+import { tagSeedId } from "./tags.mock";
 import type { AdminProduct, AdminProductInput, AdminVariant } from "@/types/admin";
 
 /**
@@ -45,9 +47,38 @@ function seedVariants(i: number, basePrice: number): AdminVariant[] {
     size,
     // Smaller bottles cost more per ml, so scale sublinearly rather than pro rata.
     price: Math.round(basePrice * Math.pow(ML(size) / 50, 0.75) * 100) / 100,
+    // Every other product is discounted (MRP 25% above price), so struck-through
+    // pricing shows up; the rest sell at MRP.
+    mrp: Math.round(basePrice * Math.pow(ML(size) / 50, 0.75) * (i % 2 === 0 ? 125 : 100)) / 100,
     stock_quantity: 10 + ((i * 7 + j * 3) % 40),
     is_active: true,
   }));
+}
+
+/** Sample gender and moods per seed product; family comes from the static catalogue. */
+const SEED_TAGS: Record<string, [gender: string, ...moods: string[]]> = {
+  "Velvet Rose": ["women", "romantic-soft", "fresh-floral"],
+  "Blush Oud": ["unisex", "dark-mysterious", "warm-cozy"],
+  "Ambre Lumière": ["women", "warm-cozy", "sweet-fruity"],
+  "Golden Hour": ["unisex", "warm-cozy", "sweet-fruity"],
+  "Cedar Smoke": ["men", "dark-mysterious"],
+  "Pale Drift": ["unisex", "fresh-clean"],
+  "Citrus Veil": ["unisex", "fresh-clean", "sweet-fruity"],
+  "Salt Air": ["men", "fresh-clean"],
+  Nocturne: ["men", "dark-mysterious"],
+  "Fleur Blanche": ["women", "fresh-floral", "romantic-soft"],
+  "Resin Noir": ["men", "dark-mysterious", "warm-cozy"],
+  "Lumen Suede": ["unisex", "warm-cozy"],
+};
+
+function seedTagIds(name: string): string[] {
+  const [gender, ...moods] = SEED_TAGS[name] ?? [];
+  const family = PRODUCTS.find((p) => p.name === name)?.family;
+  return [
+    ...(gender ? [tagSeedId("gender", gender)] : []),
+    ...moods.map((m) => tagSeedId("mood", m)),
+    ...(family ? [tagSeedId("family", family)] : []),
+  ];
 }
 
 function seed(): AdminProduct[] {
@@ -67,7 +98,13 @@ function seed(): AdminProduct[] {
     variants: seedVariants(i, price),
     collection_ids: ids,
     collection_names: ids.length ? [collection] : [],
+    tag_ids: seedTagIds(name),
     image_url: image,
+    // Notes come from the static homepage catalogue, matched by name.
+    notes_top: PRODUCTS.find((p) => p.name === name)?.notes.top ?? [],
+    notes_heart: PRODUCTS.find((p) => p.name === name)?.notes.heart ?? [],
+    notes_base: PRODUCTS.find((p) => p.name === name)?.notes.base ?? [],
+    is_bestseller: PRODUCTS.find((p) => p.name === name)?.badge === "bestseller",
     is_active: active,
     created_at: new Date(base + i * day).toISOString(),
     updated_at: new Date(base + i * day * 3).toISOString(),

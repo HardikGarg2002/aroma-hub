@@ -5,9 +5,9 @@ import { useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { getBestsellers } from "@/lib/products";
+import type { ShopProduct } from "@/lib/catalog";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { ProductCard } from "@/components/product/ProductCard";
+import { ShopProductCard } from "@/components/product/ShopProductCard";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -19,11 +19,19 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
  * motion, the exact same track becomes a native scroll-snap carousel, so it
  * stays fully usable with no JS driving it.
  */
-export function Bestsellers() {
+export function Bestsellers({
+  products,
+  title,
+  intro,
+}: {
+  /** Products flagged "Bestseller" in the admin. */
+  products: ShopProduct[];
+  title: string;
+  intro: string;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const products = getBestsellers();
 
   useGSAP(
     () => {
@@ -77,14 +85,14 @@ export function Bestsellers() {
         <div className="shell">
           <SectionHeading
             label="Bestsellers"
-            title="What is actually selling"
-            intro="Ranked by verified reviews, refreshed weekly. Nothing here is paid placement."
+            title={title}
+            intro={intro}
             action={
               <Link
-                href="/shop?sort=popular"
+                href="/shop"
                 className="group inline-flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em]"
               >
-                Full ranking
+                Shop all
                 <span className="block h-px w-8 bg-ink transition-all duration-500 group-hover:w-14 group-hover:bg-accent" />
               </Link>
             }
@@ -105,10 +113,9 @@ export function Bestsellers() {
                 key={product.id}
                 className="w-[72vw] shrink-0 snap-start sm:w-[45vw] lg:w-[26vw] xl:w-[22vw]"
               >
-                <ProductCard
+                <ShopProductCard
                   product={product}
                   index={i}
-                  ratio="portrait"
                   sizes="(max-width: 640px) 72vw, (max-width: 1024px) 45vw, 24vw"
                 />
               </div>

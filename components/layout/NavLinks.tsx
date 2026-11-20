@@ -3,22 +3,21 @@
 import Link from "next/link";
 import { m } from "motion/react";
 import { cn } from "@/lib/cn";
-import { NAV_LINKS } from "@/lib/navigation";
+import type { NavLink } from "@/lib/navigation";
 
 /**
  * Desktop nav. Each label carries a rule that draws in from the left on
  * hover/focus — the same accent underline used in the journal cards.
  */
-export function NavLinks({ className }: { className?: string }) {
+export function NavLinks({ links, className }: { links: readonly NavLink[]; className?: string }) {
   return (
     <nav aria-label="Primary" className={cn("flex items-center gap-8", className)}>
-      {NAV_LINKS.map((link) => (
+      {links.map((link) => (
         <m.div
           key={link.href}
           initial="rest"
           whileHover="hover"
           animate="rest"
-          className={cn(link.wideOnly && "hidden 2xl:block")}
         >
           <Link
             href={link.href}

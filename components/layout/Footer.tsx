@@ -35,15 +35,15 @@ export function Footer() {
           <RevealText
             as="div"
             stagger={0.04}
-            className="select-none font-display text-[clamp(3.5rem,23vw,21rem)] font-light leading-[0.85] tracking-[0.02em] text-ink"
+            className="select-none font-display text-[clamp(3rem,14vw,13rem)] uppercase font-light leading-[0.85] tracking-[0.02em] text-ink"
           >
-            AROMA
+            Aromahub
           </RevealText>
         </div>
 
         {/* Fine print */}
         <div className="mt-10 flex flex-col gap-6 border-t border-line pt-8 text-[12px] text-muted md:flex-row md:items-center md:justify-between">
-          <p>© {year} Aroma Parfums Inc. All rights reserved.</p>
+          <p>© {year} Aromahub. All rights reserved.</p>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {SOCIAL_LINKS.map((social) => (

@@ -12,7 +12,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Collections",
-  description: "Browse every AROMA collection — from floral and woody to amber and fresh.",
+  description: "Browse every Aromahub collection — from floral and woody to amber and fresh.",
 };
 
 export default async function CollectionsPage() {

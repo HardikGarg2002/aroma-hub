@@ -1,5 +1,7 @@
 import type {
   AdminAddress,
+  AdminTag,
+  AdminTagGroup,
   AdminCollection,
   AdminCoupon,
   AdminOrder,
@@ -33,10 +35,26 @@ type NumericRead<T, K extends keyof T> = Omit<T, K> & { [P in K]: number | strin
  */
 type ProductRow = Omit<
   AdminProduct,
-  "collection_ids" | "collection_names" | "variants"
+  "collection_ids" | "collection_names" | "variants" | "tag_ids"
 >;
 
-type ProductVariantRow = NumericRead<AdminVariant & { product_id: string }, "price">;
+interface ProductTagRow {
+  product_id: string;
+  tag_id: string;
+  created_at: string;
+}
+
+type ProductVariantRow = NumericRead<
+  AdminVariant & { product_id: string },
+  "price" | "mrp"
+>;
+
+interface SiteSettingsRow {
+  id: number;
+  /** Partial SiteSettings; merged over the defaults in lib/settings. */
+  data: Record<string, unknown>;
+  updated_at: string;
+}
 
 interface ProductCollectionRow {
   product_id: string;
@@ -79,6 +97,13 @@ export interface Database {
         Omit<AdminCollection, Generated>
       >;
       coupons: Table<CouponRow & Record<string, unknown>, Omit<CouponRow, Generated>>;
+      tag_groups: Table<AdminTagGroup & Record<string, unknown>, Omit<AdminTagGroup, Generated>>;
+      tags: Table<AdminTag & Record<string, unknown>, Omit<AdminTag, Generated>>;
+      product_tags: Table<ProductTagRow & Record<string, unknown>, Omit<ProductTagRow, "created_at">>;
+      site_settings: Table<
+        SiteSettingsRow & Record<string, unknown>,
+        Pick<SiteSettingsRow, "data"> & { id?: number; updated_at?: string }
+      >;
       // order_number has a database default (see 0004_checkout.sql).
       orders: Table<
         OrderRow & Record<string, unknown>,

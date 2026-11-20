@@ -170,7 +170,7 @@ const rest = {
         payment_source: {
           paypal: {
             experience_context: {
-              brand_name: "AROMA",
+              brand_name: "Aromahub",
               // Ship to the address entered on our checkout, not one picked in PayPal.
               shipping_preference: "SET_PROVIDED_ADDRESS",
               user_action: "PAY_NOW",

@@ -9,7 +9,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm">
-        <p className="text-center font-display text-4xl tracking-[0.2em]">AROMA</p>
+        <p className="text-center font-display text-4xl tracking-[0.2em] uppercase">Aromahub</p>
         <p className="mt-2 text-center text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
           Admin
         </p>

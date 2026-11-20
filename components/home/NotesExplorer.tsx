@@ -70,7 +70,7 @@ export function NotesExplorer() {
         <SectionHeading
           label="Olfactive Families"
           title="Start from a note, not a name"
-          intro="Every AROMA composition sits squarely in one family. Pick the one that sounds like you and work outward from there."
+          intro="Every Aromahub composition sits squarely in one family. Pick the one that sounds like you and work outward from there."
         />
 
         {/* Family tabs */}

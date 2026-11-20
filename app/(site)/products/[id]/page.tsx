@@ -3,9 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getProductDetail, getRelatedProducts } from "@/lib/catalog";
+import { getProductDetail, getRelatedProducts, getTagTaxonomy } from "@/lib/catalog";
 import { BLUR, canOptimize } from "@/lib/images";
-import { formatMoney } from "@/lib/admin/format";
+import { getSiteSettings } from "@/lib/settings";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
@@ -39,7 +39,17 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   const product = await loadProduct((await params).id);
   if (!product) notFound();
 
-  const related = await getRelatedProducts(product);
+  const [related, settings, taxonomy] = await Promise.all([
+    getRelatedProducts(product),
+    getSiteSettings(),
+    getTagTaxonomy(),
+  ]);
+  // One Details row per tag group the product has tags in, e.g. "Mood: Warm & cozy".
+  const tagRows = taxonomy
+    .map((g) => ({ group: g, tags: product.tags.filter((t) => t.group_id === g.id) }))
+    .filter((r) => r.tags.length > 0);
+  const { notes } = product;
+  const hasNotes = notes.top.length + notes.heart.length + notes.base.length > 0;
   const primary = product.collections[0];
 
   return (
@@ -103,10 +113,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
                 Inspired by <span className="text-ink">{product.inspired_by}</span>
               </p>
             )}
-            <p className="mt-6 text-2xl tabular-nums">{formatMoney(product.price, product.currency)}</p>
-
-            <div className="mt-10">
-              <ProductPurchase product={product} />
+            <div className="mt-6">
+              <ProductPurchase product={product} whatsapp={settings.whatsapp.enabled ? settings.whatsapp : null} />
             </div>
 
             <p className="mt-5 text-[13px] text-muted">
@@ -122,10 +130,35 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
               </div>
             )}
 
+            {hasNotes && (
+              <div className="mt-10 border-t border-line pt-8">
+                <h2 className="label">Notes</h2>
+                <dl className="mt-5 grid gap-5 sm:grid-cols-3">
+                  <NoteTier label="Top" hint="First impression" notes={notes.top} />
+                  <NoteTier label="Heart" hint="The character" notes={notes.heart} />
+                  <NoteTier label="Base" hint="What lingers" notes={notes.base} />
+                </dl>
+              </div>
+            )}
+
             <div className="mt-10 border-t border-line pt-8">
               <h2 className="label">Details</h2>
               <dl className="mt-4 divide-y divide-line text-[14px]">
                 <Detail label="Concentration" value="Extrait de parfum" />
+                {tagRows.map(({ group, tags }) => (
+                  <Detail
+                    key={group.id}
+                    label={group.name}
+                    value={tags.map((t, i) => (
+                      <span key={t.id}>
+                        {i > 0 && ", "}
+                        <Link href={`/shop?${group.slug}=${t.slug}`} className="underline-offset-4 hover:underline">
+                          {t.name}
+                        </Link>
+                      </span>
+                    ))}
+                  />
+                ))}
                 <Detail label="Sizes" value={product.size_options.join(", ") || "—"} />
                 {product.collections.length > 0 && (
                   <Detail
@@ -171,6 +204,19 @@ function Detail({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex justify-between gap-6 py-3">
       <dt className="text-muted">{label}</dt>
       <dd className="text-right">{value}</dd>
+    </div>
+  );
+}
+
+function NoteTier({ label, hint, notes }: { label: string; hint: string; notes: string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <div className="border-l border-line pl-4">
+      <dt>
+        <span className="block font-display text-[22px] leading-none">{label}</span>
+        <span className="mt-1 block text-[11px] uppercase tracking-[0.16em] text-muted">{hint}</span>
+      </dt>
+      <dd className="mt-3 text-[14px] leading-relaxed text-ink-soft">{notes.join(" · ")}</dd>
     </div>
   );
 }

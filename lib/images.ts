@@ -72,4 +72,9 @@ export const SITE_IMAGES = {
  * next.config.ts. Admin-entered URLs can point anywhere; render those with
  * `unoptimized` instead of letting next/image throw.
  */
-export const canOptimize = (src: string) => src.startsWith(`${CDN}/`);
+const STORAGE = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? `${process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/`
+  : null;
+
+export const canOptimize = (src: string) =>
+  src.startsWith(`${CDN}/`) || (STORAGE !== null && src.startsWith(STORAGE));

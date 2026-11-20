@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { NAV_LINKS, SOCIAL_LINKS } from "@/lib/navigation";
+import { SOCIAL_LINKS, type NavLink } from "@/lib/navigation";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
 
 interface MobileMenuProps {
+  links: readonly NavLink[];
   open: boolean;
   onClose: () => void;
 }
@@ -15,7 +16,7 @@ interface MobileMenuProps {
  * Full-screen nav overlay for small screens. Locks body scroll while open and
  * closes on Escape; links stagger in behind the panel wipe.
  */
-export function MobileMenu({ open, onClose }: MobileMenuProps) {
+export function MobileMenu({ links, open, onClose }: MobileMenuProps) {
   useEffect(() => {
     if (!open) return;
 
@@ -48,7 +49,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
           transition={{ duration: 0.65, ease: EASE_IN_OUT }}
         >
           <div className="shell flex h-20 shrink-0 items-center justify-between">
-            <span className="font-display text-2xl tracking-[0.18em]">AROMA</span>
+            <span className="font-display text-2xl tracking-[0.18em] uppercase">Aromahub</span>
             <button
               type="button"
               onClick={onClose}
@@ -73,7 +74,7 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
             animate="visible"
             variants={{ visible: { transition: { staggerChildren: 0.06, delayChildren: 0.25 } } }}
           >
-            {NAV_LINKS.map((link) => (
+            {links.map((link) => (
               <span key={link.href} className="reveal-mask block">
                 <m.span
                   className="block"

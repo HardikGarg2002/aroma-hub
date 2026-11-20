@@ -76,6 +76,8 @@ export async function saveCollection(
   revalidatePath("/collections");
   revalidatePath("/shop");
   revalidatePath("/products/[id]", "page");
+  // The homepage Signature section shows a collection.
+  revalidatePath("/");
   revalidatePath("/admin/products");
   redirect("/admin/collections");
 }
@@ -88,4 +90,6 @@ export async function toggleCollectionActive(id: string, isActive: boolean) {
   revalidatePath("/collections");
   revalidatePath("/shop");
   revalidatePath("/products/[id]", "page");
+  // The homepage Signature section shows a collection.
+  revalidatePath("/");
 }

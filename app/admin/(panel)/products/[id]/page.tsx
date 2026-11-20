@@ -6,6 +6,7 @@ import { ProductForm } from "@/components/admin/ProductForm";
 import { requireAdmin } from "@/lib/admin/auth";
 import { CURRENCIES, SIZE_PRESETS, getProduct } from "@/lib/admin/products";
 import { listCollections } from "@/lib/admin/collections";
+import { listTagGroups, listTags } from "@/lib/admin/tags";
 import { formatDateTime } from "@/lib/admin/format";
 
 /** `/admin/products/new` is add mode; any other segment is a product id to edit. */
@@ -22,9 +23,12 @@ export default async function AdminProductEditorPage({ params }: PageProps<"/adm
   await requireAdmin();
   const { id } = await params;
 
-  const [product, collections] = await Promise.all([
+  const [product, collections, tagGroups, tags] = await Promise.all([
     id === NEW ? null : getProduct(id),
     listCollections(),
+    // Before 0007_tags.sql is run the tables don't exist; show no tags rather than crash.
+    listTagGroups().catch(() => []),
+    listTags().catch(() => []),
   ]);
   if (id !== NEW && !product) notFound();
 
@@ -50,6 +54,14 @@ export default async function AdminProductEditorPage({ params }: PageProps<"/adm
         product={product}
         currencies={CURRENCIES}
         collections={collections.map((c) => ({ id: c.id, name: c.name }))}
+        tagGroups={tagGroups.map((g) => ({
+          id: g.id,
+          name: g.name,
+          selection: g.selection,
+          tags: tags
+            .filter((t) => t.group_id === g.id)
+            .map((t) => ({ id: t.id, name: t.name, is_active: t.is_active })),
+        }))}
         sizePresets={SIZE_PRESETS}
       />
     </>

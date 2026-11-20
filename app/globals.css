@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   AROMA design tokens
+   Aromahub design tokens
    Light editorial: bone paper, ink type, one warm clay accent.
    Everything below is exposed as Tailwind utilities via @theme,
    e.g. bg-bone / text-ink / border-line / text-accent / font-display

@@ -5,7 +5,8 @@ import { useActionState, useState } from "react";
 import { saveProduct, type ProductFormValues, type VariantFormValues } from "@/lib/admin/product-actions";
 import type { AdminProduct } from "@/types/admin";
 import { cn } from "@/lib/cn";
-import { ProductThumb } from "./ProductThumb";
+import { ImageField } from "./ImageField";
+import { TagPicker, type TagPickerGroup } from "./TagPicker";
 import { Field, Section, input } from "./form";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
   product: AdminProduct | null;
   currencies: readonly string[];
   collections: readonly { id: string; name: string }[];
+  tagGroups: TagPickerGroup[];
   sizePresets: readonly string[];
 };
 
@@ -28,30 +30,38 @@ function toValues(p: AdminProduct | null): ProductFormValues {
           id: v.id,
           size: v.size,
           price: String(v.price),
+          mrp: String(v.mrp),
           stock_quantity: String(v.stock_quantity),
           is_active: v.is_active,
         }))
-      : [{ size: "50 ml", price: "", stock_quantity: "0", is_active: true }],
+      : [{ size: "50 ml", price: "", mrp: "", stock_quantity: "0", is_active: true }],
     collection_ids: p?.collection_ids ?? [],
+    tag_ids: p?.tag_ids ?? [],
     image_url: p?.image_url ?? "",
+    notes_top: p?.notes_top.join(", ") ?? "",
+    notes_heart: p?.notes_heart.join(", ") ?? "",
+    notes_base: p?.notes_base.join(", ") ?? "",
+    is_bestseller: String(p?.is_bestseller ?? false),
     is_active: String(p?.is_active ?? true),
   };
 }
 
-export function ProductForm({ product, currencies, collections, sizePresets }: Props) {
+export function ProductForm({ product, currencies, collections, tagGroups, sizePresets }: Props) {
   const [state, action, pending] = useActionState(saveProduct, undefined);
   // After a failed save React resets the form to its defaults, so the
   // defaults become whatever was submitted.
   const values = state?.values ?? toValues(product);
   const errors = state?.errors ?? {};
 
-  const [imageUrl, setImageUrl] = useState(values.image_url);
   const [variants, setVariants] = useState<VariantFormValues[]>(values.variants);
 
   const setVariant = (i: number, patch: Partial<VariantFormValues>) =>
     setVariants((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const addVariant = () =>
-    setVariants((rows) => [...rows, { size: "", price: "", stock_quantity: "0", is_active: true }]);
+    setVariants((rows) => [
+      ...rows,
+      { size: "", price: "", mrp: "", stock_quantity: "0", is_active: true },
+    ]);
   const removeVariant = (i: number) => setVariants((rows) => rows.filter((_, j) => j !== i));
   const [collectionIds, setCollectionIds] = useState<string[]>(values.collection_ids);
 
@@ -87,6 +97,36 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
           </Field>
         </Section>
 
+        <Section title="Scent notes">
+          <p className="text-xs text-muted">
+            Shown as a note pyramid on the product page. Separate notes with commas.
+          </p>
+          <Field label="Top notes" hint="First impression">
+            <input
+              name="notes_top"
+              defaultValue={values.notes_top}
+              placeholder="Bergamot, Pink pepper"
+              className={input()}
+            />
+          </Field>
+          <Field label="Heart notes" hint="The character">
+            <input
+              name="notes_heart"
+              defaultValue={values.notes_heart}
+              placeholder="Rose, Jasmine"
+              className={input()}
+            />
+          </Field>
+          <Field label="Base notes" hint="What lingers">
+            <input
+              name="notes_base"
+              defaultValue={values.notes_base}
+              placeholder="Vanilla, Sandalwood, Musk"
+              className={input()}
+            />
+          </Field>
+        </Section>
+
         <Section title="Sizes & pricing">
           <Field label="Currency" error={errors.currency}>
             <select name="currency" defaultValue={values.currency} className={input(errors.currency)}>
@@ -96,13 +136,20 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
             </select>
           </Field>
 
-          <Field label="Sizes" error={errors.variants} hint="Each size has its own price" as="div">
+          <Field
+            label="Sizes"
+            error={errors.variants}
+            hint="Leave MRP blank to sell at MRP. When MRP is higher than the selling price, it shows struck through with the discount."
+            as="div"
+          >
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="pb-2 font-medium">Size</th>
-                    <th className="pb-2 font-medium">Price</th>
+                    <th className="pb-2 font-medium">MRP</th>
+                    <th className="pb-2 font-medium">Selling price</th>
+                    <th className="pb-2 font-medium">Off</th>
                     <th className="pb-2 font-medium">Stock</th>
                     <th className="pb-2 text-center font-medium">Active</th>
                     <th className="pb-2" />
@@ -130,6 +177,20 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
                       </td>
                       <td className="py-2 pr-2">
                         <input
+                          name="variant_mrp"
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          step="0.01"
+                          value={v.mrp}
+                          onChange={(e) => setVariant(i, { mrp: e.target.value })}
+                          placeholder={v.price || "—"}
+                          aria-label={`MRP for ${v.size || "this size"}`}
+                          className={cn(input(), "tabular-nums")}
+                        />
+                      </td>
+                      <td className="py-2 pr-2">
+                        <input
                           name="variant_price"
                           type="number"
                           inputMode="decimal"
@@ -137,8 +198,12 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
                           step="0.01"
                           value={v.price}
                           onChange={(e) => setVariant(i, { price: e.target.value })}
+                          aria-label={`Selling price for ${v.size || "this size"}`}
                           className={cn(input(), "tabular-nums")}
                         />
+                      </td>
+                      <td className="py-2 pr-2 text-xs tabular-nums text-muted">
+                        {discountLabel(v.mrp, v.price)}
                       </td>
                       <td className="py-2 pr-2">
                         <input
@@ -202,6 +267,22 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
               className="size-4 accent-ink"
             />
           </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-line pt-4">
+            <span>
+              <span className="block text-sm font-medium">Bestseller</span>
+              <span className="block text-xs text-muted">In the homepage Bestsellers rail, badged on cards</span>
+            </span>
+            <input
+              type="checkbox"
+              name="is_bestseller"
+              defaultChecked={values.is_bestseller === "true"}
+              className="size-4 accent-ink"
+            />
+          </label>
+        </Section>
+
+        <Section title="Tags">
+          <TagPicker groups={tagGroups} defaultSelected={values.tag_ids} error={errors.tag_ids} />
         </Section>
 
         <Section title="Organisation">
@@ -231,17 +312,7 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
         </Section>
 
         <Section title="Image">
-          <ProductThumb src={/^https?:\/\//i.test(imageUrl) ? imageUrl : null} alt="Preview" size={120} />
-          <Field label="Image URL" hint="Optional" error={errors.image_url}>
-            <input
-              name="image_url"
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://…"
-              className={input(errors.image_url)}
-            />
-          </Field>
+          <ImageField name="image_url" defaultValue={values.image_url} error={errors.image_url} folder="products" />
         </Section>
       </div>
 
@@ -269,4 +340,12 @@ export function ProductForm({ product, currencies, collections, sizePresets }: P
       </div>
     </form>
   );
+}
+
+/** "38% off" when both prices are valid and the MRP is higher; otherwise blank. */
+function discountLabel(mrp: string, price: string) {
+  const m = Number(mrp);
+  const p = Number(price);
+  if (!mrp || !price || !(m > 0) || !(p >= 0) || m <= p) return "—";
+  return `${Math.round((1 - p / m) * 100)}%`;
 }

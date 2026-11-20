@@ -4,15 +4,27 @@ import { useState } from "react";
 import { cartKey, useCartStore } from "@/lib/cart/store";
 import { formatMoney } from "@/lib/admin/format";
 import { cn } from "@/lib/cn";
+import { whatsappLink, type SiteSettings } from "@/types/settings";
 import type { CartProductInput } from "@/components/cart/CartControl";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
+import { Price } from "@/components/product/Price";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 /**
- * Size selection and add-to-cart for the product page. Once the chosen size
- * is in the cart, the button becomes a stepper plus a shortcut to the cart.
+ * Price, size selection and add-to-cart for the product page. The price
+ * follows the chosen size. Once that size is in the cart, the button becomes
+ * a stepper plus a shortcut to the cart. With WhatsApp set up, an enquiry
+ * button pre-fills the product, size and page link.
  */
-export function ProductPurchase({ product }: { product: CartProductInput }) {
+export function ProductPurchase({
+  product,
+  whatsapp,
+}: {
+  product: CartProductInput;
+  whatsapp?: SiteSettings["whatsapp"] | null;
+}) {
   const [size, setSize] = useState(product.size_options[0] ?? "");
+  const chosen = product.variants.find((v) => v.size === size);
   const key = cartKey(product.id, size);
   const quantity = useCartStore((s) => s.items.find((i) => i.key === key)?.quantity ?? 0);
   const addItem = useCartStore((s) => s.addItem);
@@ -23,9 +35,15 @@ export function ProductPurchase({ product }: { product: CartProductInput }) {
     return <p className="text-[15px] text-muted">Currently unavailable.</p>;
   }
 
+  const enquiry = whatsapp
+    ? whatsappLink(
+        whatsapp,
+        whatsapp.product_message.replaceAll("{product}", product.name).replaceAll("{size}", size).replaceAll("{link}", ""),
+      )
+    : null;
+
   const add = () => {
     // Price the size the shopper chose, not the product's "from" price.
-    const chosen = product.variants.find((v) => v.size === size);
     if (!chosen) return;
     addItem({
       product_id: product.id,
@@ -40,6 +58,15 @@ export function ProductPurchase({ product }: { product: CartProductInput }) {
 
   return (
     <div className="space-y-6">
+      <Price
+        price={chosen?.price ?? product.price}
+        mrp={chosen?.mrp ?? product.price}
+        currency={product.currency}
+        size="lg"
+        showSaving
+        className="mb-10"
+      />
+
       <fieldset>
         <legend className="label mb-3 block text-muted">Size</legend>
         <div role="radiogroup" className="flex flex-wrap gap-2">
@@ -85,8 +112,30 @@ export function ProductPurchase({ product }: { product: CartProductInput }) {
         >
           Add to cart
           <span aria-hidden className="h-px w-6 bg-bone/50" />
-          <span className="tabular-nums">{formatMoney(product.price, product.currency)}</span>
+          <span className="tabular-nums">{formatMoney(chosen?.price ?? product.price, product.currency)}</span>
         </button>
+      )}
+
+      {enquiry && (
+        <a
+          href={enquiry}
+          target="_blank"
+          rel="noopener noreferrer"
+          // The page link is only known in the browser, so it's filled in on click.
+          onClick={(e) => {
+            if (!whatsapp) return;
+            const text = whatsapp.product_message
+              .replaceAll("{product}", product.name)
+              .replaceAll("{size}", size)
+              .replaceAll("{link}", window.location.href);
+            const href = whatsappLink(whatsapp, text);
+            if (href) e.currentTarget.href = href;
+          }}
+          className="group flex h-14 w-full items-center justify-center gap-3 border border-[#25D366] text-[12px] font-medium uppercase tracking-[0.18em] text-ink transition-colors hover:bg-[#25D366] hover:text-white"
+        >
+          <WhatsAppIcon className="h-5 w-5 text-[#25D366] transition-colors group-hover:text-white" />
+          Enquire on WhatsApp
+        </a>
       )}
     </div>
   );
