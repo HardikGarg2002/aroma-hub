@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { Header } from "@/components/layout/Header";
@@ -38,12 +39,20 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
 
         <Footer />
 
+        {/* Both read the pathname, which on routes with dynamic params is only
+            known at request time; Suspense lets them stream in after the shell. */}
         {chatHref && (
-          <HideOnPaths prefixes={["/checkout"]}>
-            <WhatsAppFloat href={chatHref} />
-          </HideOnPaths>
+          <Suspense>
+            <HideOnPaths prefixes={["/checkout"]}>
+              <WhatsAppFloat href={chatHref} />
+            </HideOnPaths>
+          </Suspense>
         )}
-        {popup.enabled && popup.title && <PromoPopup popup={popup} />}
+        {popup.enabled && popup.title && (
+          <Suspense>
+            <PromoPopup popup={popup} />
+          </Suspense>
+        )}
       </SmoothScroll>
     </MotionProvider>
   );

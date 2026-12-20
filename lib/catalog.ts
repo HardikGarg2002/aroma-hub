@@ -1,15 +1,30 @@
 import "server-only";
 
-import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { listCollections } from "@/lib/admin/collections";
 import { getProduct, listProducts } from "@/lib/admin/products";
 import { listTagGroups, listTags } from "@/lib/admin/tags";
 import type { AdminProduct } from "@/types/admin";
+import { CATALOG_TAG } from "@/lib/cache-tags";
 
 /**
  * Storefront reads of the admin-managed catalogue (mock or Supabase, per
  * lib/admin/data-source.ts). Only active collections and products are exposed.
+ *
+ * The reads that touch the data source are cached with `use cache`, shared
+ * across requests and tagged CATALOG_TAG. The catalogue rarely changes, and
+ * admin saves expire the tag at once, so the lifetime is long: "days" only
+ * bounds how stale an edit made directly in the database (outside the admin)
+ * can get -- it shows within a day. Everything else here derives from those
+ * cached reads, so filtering, sorting and paging cost no queries. The admin
+ * panel reads lib/admin/* directly and is never cached.
  */
+
+/** Opens a cached catalogue read. Call first thing inside a `use cache` function. */
+function catalogCache() {
+  cacheLife("days");
+  cacheTag(CATALOG_TAG);
+}
 
 export interface CollectionSummary {
   id: string;
@@ -22,29 +37,26 @@ export interface CollectionSummary {
 }
 
 export async function getCollectionSummaries(): Promise<CollectionSummary[]> {
-  const [collections, products] = await Promise.all([listCollections(), listProducts()]);
-  const live = products.filter((p) => p.is_active);
+  const [collections, products] = await Promise.all([getLiveCollections(), getShopProducts()]);
 
-  return collections
-    .filter((c) => c.is_active)
-    .map((c) => {
-      const members = live.filter((p) => p.collection_ids.includes(c.id));
-      return {
-        id: c.id,
-        name: c.name,
-        slug: c.slug,
-        description: c.description,
-        image_url: c.image_url ?? members.find((p) => p.image_url)?.image_url ?? null,
-        product_count: members.length,
-      };
-    });
+  return collections.map((c) => {
+    const members = products.filter((p) => p.collections.some((ref) => ref.id === c.id));
+    return {
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      description: c.description,
+      image_url: c.image_url ?? members.find((p) => p.image_url)?.image_url ?? null,
+      product_count: members.length,
+    };
+  });
 }
 
 /** An active collection by slug, with its active products; null if there's no such live collection. */
 export async function getCollectionBySlug(
   slug: string,
 ): Promise<{ collection: Omit<CollectionSummary, "product_count">; products: ShopProduct[] } | null> {
-  const collection = (await listCollections()).find((c) => c.is_active && c.slug === slug);
+  const collection = (await getLiveCollections()).find((c) => c.slug === slug);
   if (!collection) return null;
 
   const products = (await getShopProducts()).filter((p) => p.collections.some((c) => c.id === collection.id));
@@ -96,10 +108,22 @@ export interface ShopTagGroup {
  * Tag groups with their active tags, for filters, header links and mood
  * tiles. Empty (rather than an error) before 0007_tags.sql has been run.
  */
-export const getTagTaxonomy = cache(async (): Promise<ShopTagGroup[]> => {
+export async function getTagTaxonomy(): Promise<ShopTagGroup[]> {
   try {
-    const [groups, tags] = await Promise.all([listTagGroups(), listTags()]);
-    return groups.map((g) => ({
+    return await loadTagTaxonomy();
+  } catch (error) {
+    // Outside the cached scope, so a failed read is retried rather than cached.
+    console.error("[catalog] tags unavailable:", error);
+    return [];
+  }
+}
+
+async function loadTagTaxonomy(): Promise<ShopTagGroup[]> {
+  "use cache";
+  catalogCache();
+
+  const [groups, tags] = await Promise.all([listTagGroups(), listTags()]);
+  return groups.map((g) => ({
       id: g.id,
       name: g.name,
       slug: g.slug,
@@ -117,12 +141,8 @@ export const getTagTaxonomy = cache(async (): Promise<ShopTagGroup[]> => {
           image_url: t.image_url,
           is_universal: t.is_universal,
         })),
-    }));
-  } catch (error) {
-    console.error("[catalog] tags unavailable:", error);
-    return [];
-  }
-});
+  }));
+}
 
 /** Active tags by id, for attaching to products. */
 export async function activeTagMap(): Promise<Map<string, TagRef>> {
@@ -182,11 +202,17 @@ export interface ProductDetail extends ShopProduct {
   notes: { top: string[]; heart: string[]; base: string[] };
 }
 
+/** Active collections, in admin order. */
+async function getLiveCollections() {
+  "use cache";
+  catalogCache();
+
+  return (await listCollections()).filter((c) => c.is_active);
+}
+
 async function activeCollectionMap() {
-  const collections = await listCollections();
-  return new Map<string, CollectionRef>(
-    collections.filter((c) => c.is_active).map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]),
-  );
+  const collections = await getLiveCollections();
+  return new Map<string, CollectionRef>(collections.map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]));
 }
 
 function toShopProduct(
@@ -237,6 +263,9 @@ export function toShopVariants(p: AdminProduct): ShopVariant[] {
 
 /** Every active product, newest first. */
 export async function getShopProducts(): Promise<ShopProduct[]> {
+  "use cache";
+  catalogCache();
+
   const [products, live, tags] = await Promise.all([listProducts(), activeCollectionMap(), activeTagMap()]);
   return products.filter((p) => p.is_active).map((p) => toShopProduct(p, live, tags));
 }
@@ -247,6 +276,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function getProductDetail(id: string): Promise<ProductDetail | null> {
   // The DB id column is a uuid; anything else would be a query error, not a miss.
   if (!UUID.test(id)) return null;
+  return loadProductDetail(id);
+}
+
+async function loadProductDetail(id: string): Promise<ProductDetail | null> {
+  "use cache";
+  catalogCache();
 
   const [product, live, tags] = await Promise.all([getProduct(id), activeCollectionMap(), activeTagMap()]);
   if (!product?.is_active) return null;

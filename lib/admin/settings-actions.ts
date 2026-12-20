@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { SETTINGS_TAG } from "@/lib/cache-tags";
 import { normalizeCouponCode } from "@/lib/coupons";
 import type { SiteSettings } from "@/types/settings";
 import { requireAdmin } from "./auth";
@@ -131,6 +132,8 @@ export async function saveSettings(_prev: SettingsFormState, formData: FormData)
   }
 
   // Header, footer widgets and homepage sections all read these.
+  // Storefront reads are cached (`use cache`); expire them so this change shows at once.
+  updateTag(SETTINGS_TAG);
   revalidatePath("/", "layout");
   return { saved: true, values };
 }

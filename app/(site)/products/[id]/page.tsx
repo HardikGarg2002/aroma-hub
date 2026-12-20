@@ -12,9 +12,6 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
 
-// Admin saves revalidate this page immediately; this also picks up edits
-// made directly in the database.
-export const revalidate = 60;
 
 /** Shared by generateMetadata and the page, so the product is fetched once. */
 const loadProduct = cache(getProductDetail);

@@ -9,9 +9,6 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
 import { ShopBrowser } from "@/components/shop/ShopBrowser";
 
-// Admin saves revalidate this page immediately; this also picks up edits
-// made directly in the database.
-export const revalidate = 60;
 
 /** Shared by generateMetadata and the page, so the collection is fetched once. */
 const loadCollection = cache(getCollectionBySlug);

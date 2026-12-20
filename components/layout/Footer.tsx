@@ -1,11 +1,10 @@
 import Link from "next/link";
+import { cacheLife } from "next/cache";
 import { FOOTER_COLUMNS, SOCIAL_LINKS } from "@/lib/navigation";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { RevealText } from "@/components/ui/RevealText";
 
 export function Footer() {
-  const year = new Date().getFullYear();
-
   return (
     <footer className="relative overflow-hidden border-t border-line bg-bone-deep">
       <div className="shell pb-10 pt-20 md:pt-28">
@@ -43,7 +42,9 @@ export function Footer() {
 
         {/* Fine print */}
         <div className="mt-10 flex flex-col gap-6 border-t border-line pt-8 text-[12px] text-muted md:flex-row md:items-center md:justify-between">
-          <p>© {year} Aromahub. All rights reserved.</p>
+          <p>
+            © <CopyrightYear /> Aromahub. All rights reserved.
+          </p>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {SOCIAL_LINKS.map((social) => (
@@ -68,4 +69,14 @@ export function Footer() {
       </div>
     </footer>
   );
+}
+
+/**
+ * The current year, for the copyright line. Cached so the footer stays part of
+ * the prerendered shell; it rolls over within a day of New Year.
+ */
+async function CopyrightYear() {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
 }

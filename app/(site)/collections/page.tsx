@@ -6,9 +6,6 @@ import { BLUR, canOptimize } from "@/lib/images";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-// Admin saves revalidate this page immediately; this also picks up edits
-// made directly in the database.
-export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Collections",

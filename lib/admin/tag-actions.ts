@@ -1,6 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+// Aliased: ./tags has its own updateTag (the database write).
+import { revalidatePath, updateTag as expireCacheTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/cache-tags";
 import { redirect } from "next/navigation";
 import type { AdminTag, AdminTagGroupInput, AdminTagInput } from "@/types/admin";
 import { requireAdmin } from "./auth";
@@ -21,6 +23,8 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Tags feed the header, the shop filters, product pages and the homepage. */
 function revalidateStorefront() {
+  // Storefront reads are cached (`use cache`); expire them so this change shows at once.
+  expireCacheTag(CATALOG_TAG);
   revalidatePath("/admin/tags");
   revalidatePath("/admin/products");
   revalidatePath("/", "layout");

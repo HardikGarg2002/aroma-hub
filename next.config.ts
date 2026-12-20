@@ -13,6 +13,8 @@ const supabaseHost = (() => {
 })();
 
 const nextConfig: NextConfig = {
+  // Enables `use cache` (see lib/catalog.ts). Data is dynamic unless cached.
+  cacheComponents: true,
   images: {
     remotePatterns: [
       {

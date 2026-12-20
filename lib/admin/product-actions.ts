@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/cache-tags";
 import { redirect } from "next/navigation";
 import type { AdminProductInput, AdminVariantInput } from "@/types/admin";
 import { requireAdmin } from "./auth";
@@ -195,6 +196,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     await createProduct(input);
   }
 
+  // Storefront reads are cached (`use cache`); expire them so this change shows at once.
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/products");
   revalidatePath("/collections");
   revalidatePath("/collections/[slug]", "page");
@@ -208,6 +211,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 export async function toggleProductActive(id: string, isActive: boolean) {
   await requireAdmin();
   if (!(await setProductActive(id, isActive))) throw new Error("Product not found.");
+  // Storefront reads are cached (`use cache`); expire them so this change shows at once.
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/products");
   revalidatePath("/collections");
   revalidatePath("/collections/[slug]", "page");

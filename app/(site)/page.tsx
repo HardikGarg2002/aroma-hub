@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PromoBanner } from "@/components/home/PromoBanner";
@@ -8,10 +9,8 @@ import { Testimonials } from "@/components/home/Testimonials";
 import { ShopCta } from "@/components/home/ShopCta";
 import { getBestsellerProducts, getCollectionWithProducts, getTagGroupBySlug } from "@/lib/catalog";
 import { getSiteSettings } from "@/lib/settings";
+import type { SiteSettings } from "@/types/settings";
 
-// Admin saves revalidate this page immediately; this also picks up edits made
-// directly in the database, and a promo banner reaching its end time.
-export const revalidate = 60;
 
 /**
  * The page is a short path to checkout:
@@ -37,9 +36,7 @@ export default async function HomePage() {
   const shown = new Set(bestsellers.map((p) => p.id));
   const signatureProducts = signature?.products.filter((p) => !shown.has(p.id)).slice(0, 4) ?? [];
 
-  // Rendering time is the point: an expired promo should drop off on the next regeneration.
-  // eslint-disable-next-line react-hooks/purity
-  const promoLive = promo.enabled && promo.title && !(promo.ends_at && Date.parse(promo.ends_at) <= Date.now());
+  const promoLive = await isPromoLive(promo);
 
   return (
     <>
@@ -64,4 +61,16 @@ export default async function HomePage() {
       <ShopCta />
     </>
   );
+}
+
+/**
+ * Whether the promo banner should show. Checked against the clock inside a
+ * cache that refreshes every minute, so an expired promo drops off within a
+ * minute while the page still prerenders. (The countdown also hides itself at
+ * zero for visitors already on the page.)
+ */
+async function isPromoLive(promo: SiteSettings["promo_banner"]): Promise<boolean> {
+  "use cache";
+  cacheLife("minutes");
+  return Boolean(promo.enabled && promo.title && !(promo.ends_at && Date.parse(promo.ends_at) <= Date.now()));
 }
