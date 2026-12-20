@@ -158,6 +158,49 @@
 }
 
 /* ------------------------------------------------------------------
+   Loading skeletons (components/ui/Skeleton.tsx), shown by loading.tsx
+   while a server page streams in.
+
+   The region waits 150ms before fading in, so a quick navigation goes
+   straight from the old page to the new one with no skeleton flash.
+   Under reduced motion the global rule above collapses both animations:
+   the region still waits out the delay but then appears without a fade,
+   and the blocks hold still instead of pulsing.
+------------------------------------------------------------------ */
+.loading-region {
+  animation: aroma-loading-in 0.3s ease-out 0.15s both;
+}
+
+/* In a layer so utilities like rounded-full can override the radius. */
+@layer components {
+  .skeleton {
+    /* The hairline colour: bone-deep is too close to the bone page to read. */
+    background-color: var(--color-line);
+    border-radius: 2px;
+    animation: aroma-skeleton 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes aroma-loading-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aroma-skeleton {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* ------------------------------------------------------------------
    Intro curtain (components/ui/LoaderCurtain.tsx)
    Hidden unless the component opts in via data-play, so it never
    appears in the server HTML or for reduced-motion visitors.
