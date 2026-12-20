@@ -65,7 +65,7 @@ export function ProductCard({
 
   return (
     <m.article
-      className={cn("group relative", className)}
+      className={cn("group relative @container", className)}
       onHoverStart={engage}
       onHoverEnd={() => setHovered(false)}
       onFocus={engage}
@@ -181,7 +181,9 @@ export function ProductCard({
 
       <Link href={href} className="block focus-visible:outline-none">
         {/* Meta */}
-        <div className="mt-5 flex items-start justify-between gap-4">
+        {/* Price sits under the name until the card itself is 20rem wide, so a sale
+            price never squeezes the name out, whatever grid the card is in. */}
+        <div className="mt-5 flex flex-col gap-2 @xs:flex-row @xs:items-start @xs:justify-between @xs:gap-4">
           <div className="min-w-0">
             <h3 className="truncate font-display text-[22px] leading-tight">
               {product.name}
@@ -191,13 +193,13 @@ export function ProductCard({
             </p>
           </div>
 
-          <div className="shrink-0 text-right">
-            <p className="text-[14px] tabular-nums">{formatPrice(product.price)}</p>
-            {product.mrp > product.price ? (
-              <p className="text-[12px] text-muted line-through tabular-nums">
-                {formatPrice(product.mrp)}
-              </p>
-            ) : null}
+          <div className="@xs:shrink-0 @xs:text-right">
+            <p className="flex items-baseline gap-2 whitespace-nowrap tabular-nums @xs:justify-end">
+              <span className="text-[14px]">{formatPrice(product.price)}</span>
+              {product.mrp > product.price ? (
+                <s className="text-[12px] text-muted">{formatPrice(product.mrp)}</s>
+              ) : null}
+            </p>
             <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-muted">
               {product.size}
             </p>

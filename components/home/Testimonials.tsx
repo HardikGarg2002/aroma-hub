@@ -4,14 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { cn } from "@/lib/cn";
 import { TESTIMONIALS } from "@/lib/testimonials";
-import { PRODUCTS } from "@/lib/products";
 import { EASE_OUT } from "@/lib/motion";
 
 const INTERVAL = 6500;
-
-/** Total verified reviews across the catalogue, rounded down to the hundred. */
-const REVIEW_COUNT =
-  Math.floor(PRODUCTS.reduce((sum, p) => sum + p.reviews, 0) / 100) * 100;
 
 /**
  * Auto-advancing pull-quote. Pauses on hover and on keyboard focus, and can
@@ -46,7 +41,7 @@ export function Testimonials() {
 
   return (
     <section
-      className="border-y border-line bg-bone-deep/50 py-24 md:py-32 lg:py-40"
+      className="border-y border-line bg-bone-deep/50 py-16 md:py-24"
       aria-roledescription="carousel"
       aria-label="Customer reviews"
       onMouseEnter={() => setPaused(true)}
@@ -56,7 +51,7 @@ export function Testimonials() {
     >
       <div className="shell">
         <span className="label mx-auto block text-center">
-          {REVIEW_COUNT.toLocaleString("en-CA")}+ verified reviews
+          What customers say
         </span>
 
         {/* Reserve height so swapping quotes does not jolt the page */}

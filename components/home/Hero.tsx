@@ -7,7 +7,7 @@ import { ParallaxImage } from "@/components/ui/ParallaxImage";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { useSearchUi } from "@/lib/ui/search-store";
 
-const HEADLINE = ["Notes of", "the", "unfamiliar"];
+const HEADLINE = ["The scents", "you love,", "made to last"];
 
 /**
  * The entrance animation here is CSS (`rise` / `mask-up` / `wipe-up` in
@@ -88,8 +88,8 @@ export function Hero() {
               className="rise mt-8 max-w-md text-[15px] leading-relaxed text-muted md:text-[16px]"
               style={{ "--d": "0.62s" } as React.CSSProperties}
             >
-              Twelve compositions, each built around a single olfactive family.
-              Extrait strength, poured in small batches in Montréal, and priced
+              Extrait de parfum inspired by the world&rsquo;s most-loved
+              fragrances. Poured in small batches in Montréal, and priced
               without the boutique markup.
             </p>
 
@@ -97,9 +97,9 @@ export function Hero() {
               className="rise mt-10 flex flex-wrap items-center gap-4"
               style={{ "--d": "0.74s" } as React.CSSProperties}
             >
-              <MagneticButton href="/shop">Explore the collection</MagneticButton>
+              <MagneticButton href="/shop">Shop the collection</MagneticButton>
               <MagneticButton onClick={openSearch} variant="outline">
-                Find your scent
+                Search a fragrance you love
               </MagneticButton>
             </div>
           </m.div>

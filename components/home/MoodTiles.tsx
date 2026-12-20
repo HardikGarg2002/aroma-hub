@@ -32,7 +32,7 @@ export function MoodTiles({
   intro: string;
 }) {
   return (
-    <section id="moods" className="shell py-20 md:py-28">
+    <section id="moods" className="shell py-16 md:py-24">
       <SectionHeading label="Moods" title={title} intro={intro} />
 
       <ul className="mt-12 grid grid-cols-2 gap-3 md:gap-5 lg:mt-16 lg:grid-cols-3">
