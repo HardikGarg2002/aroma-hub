@@ -6,8 +6,9 @@ import { useHasFinePointer, usePrefersReducedMotion } from "@/hooks/useMediaQuer
 
 /**
  * A small difference-blended dot that trails the cursor and swells over
- * anything interactive. Rendered only for fine pointers, and skipped for
- * reduced-motion visitors since it is purely decorative.
+ * anything interactive, or fades out over [data-cursor-hide]. Rendered only
+ * for fine pointers, and skipped for reduced-motion visitors since it is
+ * purely decorative.
  */
 export function Cursor() {
   const hasFinePointer = useHasFinePointer();
@@ -27,10 +28,11 @@ export function Cursor() {
     const onMove = (event: MouseEvent) => {
       x.set(event.clientX);
       y.set(event.clientY);
-      setVisible(true);
 
-      // Swell when the pointer is over anything clickable.
+      // Swell when the pointer is over anything clickable; step aside over
+      // [data-cursor-hide], for controls whose own hover state says enough.
       const target = event.target as HTMLElement | null;
+      setVisible(!target?.closest("[data-cursor-hide]"));
       setActive(Boolean(target?.closest("a, button, [data-cursor-grow]")));
     };
     const onLeave = () => setVisible(false);
