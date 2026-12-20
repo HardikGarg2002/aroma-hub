@@ -5,7 +5,8 @@ import type { ShopProduct, ShopTagGroup } from "@/lib/catalog";
  * (which builds URLs). Pure and client-safe.
  *
  * URL: /shop?gender=women&mood=fresh-clean,romantic-soft&min=20&max=60&sort=price-asc
- *  - one key per tag group (its slug), comma-separated tag slugs
+ *  - one key per tag group (its slug), comma-separated tag slugs; repeated
+ *    keys (mood=a&mood=b, what a plain form submission sends) work too
  *  - within a group, any selected tag matches (OR); across groups, all must (AND)
  *  - a universal tag (Unisex) matches every selection in its group
  */
@@ -34,6 +35,7 @@ export interface ShopFilters {
 type Params = Record<string, string | string[] | undefined>;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+const every = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((s) => s.split(","));
 
 /** Read filters from search params, keeping only groups and tags that exist. */
 export function parseFilters(params: Params, groups: ShopTagGroup[]): ShopFilters {
@@ -41,8 +43,7 @@ export function parseFilters(params: Params, groups: ShopTagGroup[]): ShopFilter
   for (const g of groups) {
     if (!g.show_in_filters) continue;
     const known = new Set(g.tags.map((t) => t.slug));
-    const picked = first(params[g.slug])
-      .split(",")
+    const picked = every(params[g.slug])
       .map((s) => s.trim())
       .filter((s) => known.has(s));
     if (picked.length) tags[g.slug] = [...new Set(picked)];
@@ -56,7 +57,11 @@ export function parseFilters(params: Params, groups: ShopTagGroup[]): ShopFilter
   const rawSort = first(params.sort);
   const sort = (SORTS.some((s) => s.value === rawSort) ? rawSort : SORT_ALIASES[rawSort] ?? "featured") as SortValue;
 
-  return { tags, min: money(first(params.min)), max: money(first(params.max)), sort };
+  let min = money(first(params.min).trim());
+  let max = money(first(params.max).trim());
+  if (min !== null && max !== null && min > max) [min, max] = [max, min];
+
+  return { tags, min, max, sort };
 }
 
 /** The query string for a set of filters ("" when nothing is set). */
@@ -156,6 +161,23 @@ export function applyFilters(all: ShopProduct[], groups: ShopTagGroup[], f: Shop
     priceRange: { min: prices.length ? Math.floor(Math.min(...prices)) : 0, max: prices.length ? Math.ceil(Math.max(...prices)) : 0 },
   };
 }
+
+/**
+ * Tick or untick one tag. In a single-select group, ticking a tag replaces
+ * the previous one, and ticking the ticked one clears the group.
+ */
+export function toggleTag(f: ShopFilters, group: Pick<FacetGroup, "slug" | "selection">, slug: string): ShopFilters {
+  const picked = f.tags[group.slug] ?? [];
+  const next = picked.includes(slug)
+    ? picked.filter((s) => s !== slug)
+    : group.selection === "single"
+      ? [slug]
+      : [...picked, slug];
+  return { ...f, tags: { ...f.tags, [group.slug]: next } };
+}
+
+/** Every filter removed; the sort order is kept. */
+export const clearFilters = (f: ShopFilters): ShopFilters => ({ tags: {}, min: null, max: null, sort: f.sort });
 
 export const activeFilterCount = (f: ShopFilters) =>
   Object.values(f.tags).reduce((n, s) => n + s.length, 0) + (f.min !== null || f.max !== null ? 1 : 0);

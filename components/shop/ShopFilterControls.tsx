@@ -1,0 +1,339 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { cn } from "@/lib/cn";
+import { SORTS, type SortValue } from "@/lib/shop-filters";
+
+/**
+ * Client enhancements for the shop filters. ShopBrowser renders the filters as
+ * a plain GET form, so they work before (and without) JavaScript: submitting
+ * loads e.g. /shop?mood=fresh-clean&family=floral and the server filters.
+ *
+ * With JavaScript, these pieces make it feel instant:
+ *  - any change submits the form, and the submission becomes a client
+ *    navigation instead of a full page load;
+ *  - the form's own inputs are the source of truth for what's selected, so a
+ *    second click made before the server answers builds on the first;
+ *  - while the server works, the grid dims and the count reads "Updating…".
+ */
+
+interface ShopFiltersState {
+  pending: boolean;
+  navigate: (url: string) => void;
+  sheetOpen: boolean;
+  setSheetOpen: (open: boolean) => void;
+}
+
+const ShopFiltersContext = createContext<ShopFiltersState | null>(null);
+
+function useShopFilters() {
+  const state = useContext(ShopFiltersContext);
+  if (!state) throw new Error("Shop filter controls must be rendered inside ShopFiltersProvider.");
+  return state;
+}
+
+export function ShopFiltersProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const navigate = (url: string) => startTransition(() => router.push(url, { scroll: false }));
+
+  // Small screens: the filter panel is a slide-in sheet. Lock the page behind
+  // it and close it on Escape.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetOpen(false);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sheetOpen]);
+
+  return (
+    <ShopFiltersContext value={{ pending, navigate, sheetOpen, setSheetOpen }}>{children}</ShopFiltersContext>
+  );
+}
+
+/** Builds the canonical URL for the form's current state: comma-joined groups, sort last, defaults left out. */
+function urlFor(form: HTMLFormElement) {
+  const data = new FormData(form);
+  const query = new URLSearchParams();
+  const last = ["min", "max", "sort"];
+  const keys = [...new Set(data.keys())].sort((a, b) => last.indexOf(a) - last.indexOf(b));
+
+  for (const key of keys) {
+    const values = data
+      .getAll(key)
+      .map((v) => String(v).trim())
+      .filter(Boolean);
+    if (!values.length || (key === "sort" && values[0] === "featured")) continue;
+    query.set(key, values.join(","));
+  }
+
+  // A range typed backwards is still a range.
+  const min = Number(query.get("min"));
+  const max = Number(query.get("max"));
+  if (query.has("min") && query.has("max") && min > max) {
+    query.set("min", String(max));
+    query.set("max", String(min));
+  }
+
+  const qs = query.toString().replace(/%2C/g, ",");
+  return `${form.getAttribute("action") ?? ""}${qs ? `?${qs}` : ""}`;
+}
+
+/** Each radio group's ticked value, read from the DOM. */
+function tickedRadios(form: HTMLFormElement) {
+  const ticked: Record<string, string | null> = {};
+  for (const input of form.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+    ticked[input.name] ??= null;
+    if (input.checked) ticked[input.name] = input.value;
+  }
+  return ticked;
+}
+
+/**
+ * The filter form. On large screens it's the sticky sidebar; on small screens
+ * the same element is a slide-in sheet, so the controls exist once.
+ *
+ * `stateKey` identifies the filters the server applied. When it changes and
+ * nothing else is in flight, the form resets to the server's values, which
+ * covers back/forward and links that change the filters from outside.
+ */
+export function ShopFilterForm({
+  id,
+  action,
+  stateKey,
+  children,
+}: {
+  id: string;
+  action: string;
+  stateKey: string;
+  children: React.ReactNode;
+}) {
+  const { pending, navigate, sheetOpen } = useShopFilters();
+  const formRef = useRef<HTMLFormElement>(null);
+  // Which radio was ticked as of the last submission, so clicking it again can clear it.
+  const radios = useRef<Record<string, string | null>>({});
+
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || pending) return;
+    form.reset();
+    radios.current = tickedRadios(form);
+  }, [stateKey, pending]);
+
+  const onChange = (e: React.FormEvent<HTMLFormElement>) => {
+    // Prices apply on submit (Enter or Apply), not on every keystroke.
+    if (e.target instanceof HTMLInputElement && e.target.type === "number") return;
+    e.currentTarget.requestSubmit();
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLFormElement>) => {
+    const input = e.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "radio") return;
+    // Radios can't be un-ticked natively; clicking the ticked one clears it.
+    // (A newly ticked radio fires `change` after this, which submits.)
+    if (radios.current[input.name] === input.value) {
+      input.checked = false;
+      e.currentTarget.requestSubmit();
+    }
+  };
+
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    radios.current = tickedRadios(e.currentTarget);
+    navigate(urlFor(e.currentTarget));
+  };
+
+  return (
+    <form
+      ref={formRef}
+      id={id}
+      action={action}
+      method="get"
+      onChange={onChange}
+      onClick={onClick}
+      onSubmit={onSubmit}
+      role={sheetOpen ? "dialog" : undefined}
+      aria-modal={sheetOpen || undefined}
+      aria-label="Filters"
+      className={cn(
+        // Small screens: an off-canvas sheet.
+        "fixed inset-y-0 left-0 z-[96] flex w-[min(88vw,380px)] flex-col bg-bone transition-[translate,visibility] duration-[450ms] ease-out-expo",
+        sheetOpen ? "visible translate-x-0" : "invisible -translate-x-full",
+        // Large screens: the sticky sidebar.
+        "lg:visible lg:sticky lg:top-28 lg:z-auto lg:block lg:w-auto lg:translate-x-0 lg:bg-transparent lg:transition-none",
+      )}
+    >
+      {children}
+    </form>
+  );
+}
+
+/** The dimmed backdrop behind the small-screen sheet. */
+export function SheetBackdrop() {
+  const { sheetOpen, setSheetOpen } = useShopFilters();
+  return (
+    <div
+      aria-hidden
+      onClick={() => setSheetOpen(false)}
+      className={cn(
+        "fixed inset-0 z-[95] bg-ink/40 transition-opacity duration-300 lg:hidden",
+        sheetOpen ? "opacity-100" : "pointer-events-none opacity-0",
+      )}
+    />
+  );
+}
+
+/** "Filters (2)": opens the small-screen sheet. */
+export function OpenSheetButton({ className, children }: { className?: string; children: React.ReactNode }) {
+  const { setSheetOpen } = useShopFilters();
+  return (
+    <button type="button" onClick={() => setSheetOpen(true)} aria-haspopup="dialog" className={className}>
+      {children}
+    </button>
+  );
+}
+
+export function CloseSheetButton({
+  className,
+  label,
+  children,
+}: {
+  className?: string;
+  label?: string;
+  children: React.ReactNode;
+}) {
+  const { setSheetOpen } = useShopFilters();
+  return (
+    <button type="button" onClick={() => setSheetOpen(false)} aria-label={label} className={className}>
+      {children}
+    </button>
+  );
+}
+
+/** "Show 12 results", or "Updating…" while they load. Closes the sheet. */
+export function SheetDoneButton({ total, className }: { total: number; className?: string }) {
+  const { pending, setSheetOpen } = useShopFilters();
+  return (
+    <button type="button" onClick={() => setSheetOpen(false)} className={className}>
+      {pending ? "Updating…" : `Show ${total} ${total === 1 ? "result" : "results"}`}
+    </button>
+  );
+}
+
+/** "12 fragrances", or "Updating…" while new results load. */
+export function ResultCount({ total, className }: { total: number; className?: string }) {
+  const { pending } = useShopFilters();
+  return (
+    <p className={className} aria-live="polite">
+      {pending ? "Updating…" : `${total} ${total === 1 ? "fragrance" : "fragrances"}`}
+    </p>
+  );
+}
+
+/** The product grid's wrapper: dimmed and inert while new results load. */
+export function ResultsRegion({ children }: { children: React.ReactNode }) {
+  const { pending } = useShopFilters();
+  return (
+    <div className={cn("transition-opacity duration-300", pending && "pointer-events-none opacity-50")} aria-busy={pending}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Sort order. It sits in the toolbar, outside the form, and joins it through
+ * the `form` attribute. Without JS, the form's Apply button submits it.
+ */
+export function SortSelect({ form, value }: { form: string; value: SortValue }) {
+  const { pending } = useShopFilters();
+  const ref = useRef<HTMLSelectElement>(null);
+
+  // React only applies a select's defaultValue on mount, so keep the default
+  // in step with the applied sort by hand: form.reset() then restores it.
+  useEffect(() => {
+    const select = ref.current;
+    if (!select || pending) return;
+    for (const option of select.options) option.defaultSelected = option.value === value;
+    select.value = value;
+  }, [value, pending]);
+
+  return (
+    <select
+      ref={ref}
+      name="sort"
+      form={form}
+      defaultValue={value}
+      onChange={(e) => e.currentTarget.form?.requestSubmit()}
+      className="border-b border-ink/30 bg-transparent py-1 pr-1 text-[13px] normal-case tracking-normal focus:border-ink focus:outline-none"
+    >
+      {SORTS.map((s) => (
+        <option key={s.value} value={s.value}>
+          {s.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** What a chip or "Clear all" removes: matching inputs, or every filter. */
+export type FilterTarget = { name: string; value?: string }[] | "all";
+
+/**
+ * A link that removes filters: an active-filter chip, or "Clear all". Its
+ * `href` is the server-built URL without them, which is what it follows with
+ * no JS. With JS it clears the matching form inputs and submits, so it also
+ * composes with any change still in flight. Chips hide the moment they're
+ * clicked.
+ */
+export function RemoveFilterLink({
+  href,
+  form,
+  target,
+  hideOnClick = false,
+  className,
+  label,
+  children,
+}: {
+  href: string;
+  form: string;
+  target: FilterTarget;
+  hideOnClick?: boolean;
+  className?: string;
+  label?: string;
+  children: React.ReactNode;
+}) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+
+  const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const el = document.getElementById(form);
+    // Modified clicks (new tab etc.) and a missing form: let the link do its job.
+    if (!(el instanceof HTMLFormElement) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+
+    for (const input of el.querySelectorAll<HTMLInputElement>("input")) {
+      const matches =
+        target === "all" ||
+        target.some((t) => t.name === input.name && (t.value === undefined || t.value === input.value));
+      if (!matches) continue;
+      if (input.type === "checkbox" || input.type === "radio") input.checked = false;
+      else input.value = "";
+    }
+    if (hideOnClick) setHidden(true);
+    el.requestSubmit();
+  };
+
+  return (
+    <a href={href} onClick={onClick} aria-label={label} className={className}>
+      {children}
+    </a>
+  );
+}
