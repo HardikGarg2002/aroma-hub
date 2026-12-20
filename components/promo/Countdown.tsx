@@ -36,13 +36,13 @@ export function Countdown({ endsAt, className }: { endsAt: string; className?: s
   }));
 
   return (
-    <div role="timer" aria-label="Offer ends in" className={cn("flex gap-3", className)}>
-      {parts.map(({ label, value }) => (
-        <div key={label} className="min-w-12 text-center">
-          <span className="block font-display text-3xl leading-none tabular-nums md:text-4xl">
+    <div role="timer" aria-label="Offer ends in" className={cn("flex items-stretch", className)}>
+      {parts.map(({ label, value }, i) => (
+        <div key={label} className={cn("min-w-14 px-4 text-center first:pl-0", i > 0 && "border-l border-ink/10")}>
+          <span className="block font-display text-[2.25rem] font-light leading-none tabular-nums md:text-[2.6rem]">
             {String(value).padStart(2, "0")}
           </span>
-          <span className="mt-1 block text-[10px] uppercase tracking-[0.18em] opacity-70">{label}</span>
+          <span className="mt-2 block text-[9px] uppercase tracking-[0.22em] text-muted">{label}</span>
         </div>
       ))}
     </div>
