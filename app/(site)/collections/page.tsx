@@ -12,7 +12,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Collections",
-  description: "Browse every Aromahub collection — from floral and woody to amber and fresh.",
+  description: "Browse every Aromahub collection.",
 };
 
 export default async function CollectionsPage() {
@@ -23,8 +23,8 @@ export default async function CollectionsPage() {
       <SectionHeading
         as="h2"
         label="Collections"
-        title="Find your family"
-        intro="Every fragrance belongs to one collection. Start with the mood you're after and explore from there."
+        title="Browse by collection"
+        intro="Curated groups of our fragrances. Open one to filter it by gender, mood or scent family."
       />
 
       {collections.length === 0 ? (

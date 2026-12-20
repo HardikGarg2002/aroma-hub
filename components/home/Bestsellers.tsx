@@ -1,133 +1,46 @@
-"use client";
-
 import Link from "next/link";
-import { useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import type { ShopProduct } from "@/lib/catalog";
+import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
-
 /**
- * Horizontal rail of bestsellers.
- *
- * On desktop the section pins and the track translates on X as you scroll —
- * the classic horizontal-scroll sequence. Below `lg`, and under reduced
- * motion, the exact same track becomes a native scroll-snap carousel, so it
- * stays fully usable with no JS driving it.
+ * Products flagged "Bestseller" in the admin, as a plain grid: every card has
+ * its add-to-cart control in view, so this is the shortest path to checkout.
  */
 export function Bestsellers({
   products,
   title,
   intro,
 }: {
-  /** Products flagged "Bestseller" in the admin. */
   products: ShopProduct[];
   title: string;
   intro: string;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-
-      mm.add(
-        "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
-        () => {
-          const el = track.current;
-          const frame = viewport.current;
-          if (!el || !frame) return;
-
-          // The track is `w-max`, so it has no internal scroll of its own —
-          // measure it against the viewport it slides inside instead.
-          const distance = () => Math.max(0, el.scrollWidth - frame.clientWidth);
-          if (distance() <= 0) return;
-
-          const tween = gsap.to(el, {
-            x: () => -distance(),
-            ease: "none",
-            scrollTrigger: {
-              trigger: root.current,
-              start: "top top",
-              end: () => `+=${distance()}`,
-              pin: true,
-              scrub: 1,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-            },
-          });
-
-          return () => {
-            tween.scrollTrigger?.kill();
-            tween.kill();
-            gsap.set(el, { x: 0 });
-          };
-        },
-      );
-
-      return () => mm.revert();
-    },
-    { scope: root },
-  );
-
   return (
-    <section className="bg-bone py-24 md:py-32 lg:py-0">
-      <div
-        ref={root}
-        className="motion-safe:lg:flex motion-safe:lg:h-dvh motion-safe:lg:flex-col motion-safe:lg:justify-center motion-safe:lg:overflow-hidden"
-      >
-        <div className="shell">
-          <SectionHeading
-            label="Bestsellers"
-            title={title}
-            intro={intro}
-            action={
-              <Link
-                href="/shop"
-                className="group inline-flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em]"
-              >
-                Shop all
-                <span className="block h-px w-8 bg-ink transition-all duration-500 group-hover:w-14 group-hover:bg-accent" />
-              </Link>
-            }
-          />
-        </div>
-
-        {/* Rail — GSAP-driven on desktop, snap-scroll everywhere else */}
-        <div
-          ref={viewport}
-          className="mt-12 overflow-x-auto pl-5 md:pl-10 xl:pl-16 motion-safe:lg:mt-16 motion-safe:lg:overflow-visible hide-scrollbar"
-        >
-          <div
-            ref={track}
-            className="flex w-max snap-x snap-mandatory gap-6 pr-5 md:gap-8 md:pr-10 xl:pr-16 motion-safe:lg:snap-none"
+    <section id="bestsellers" className="shell scroll-mt-24 py-16 md:py-24">
+      <SectionHeading
+        label="Bestsellers"
+        title={title}
+        intro={intro}
+        action={
+          <Link
+            href="/shop"
+            className="group inline-flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em]"
           >
-            {products.map((product, i) => (
-              <div
-                key={product.id}
-                className="w-[72vw] shrink-0 snap-start sm:w-[45vw] lg:w-[26vw] xl:w-[22vw]"
-              >
-                <ShopProductCard
-                  product={product}
-                  index={i}
-                  sizes="(max-width: 640px) 72vw, (max-width: 1024px) 45vw, 24vw"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
+            Shop all
+            <span className="block h-px w-8 bg-ink transition-all duration-500 group-hover:w-14 group-hover:bg-accent" />
+          </Link>
+        }
+      />
 
-        {/* Hint, only relevant for the native-scroll fallback */}
-        <p className="shell mt-8 text-[11px] uppercase tracking-[0.18em] text-muted motion-safe:lg:hidden">
-          Swipe to browse
-        </p>
-      </div>
+      <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 lg:mt-14 lg:grid-cols-4 lg:gap-x-8">
+        {products.map((product, i) => (
+          <FadeIn key={product.id} as="li" delay={(i % 4) * 0.07} y={28}>
+            <ShopProductCard product={product} sizes="(max-width: 1024px) 46vw, 23vw" />
+          </FadeIn>
+        ))}
+      </ul>
     </section>
   );
 }

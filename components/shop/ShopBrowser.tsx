@@ -26,6 +26,7 @@ export function ShopBrowser({
   priceRange,
   currency,
   total,
+  basePath = "/shop",
   children,
 }: {
   facets: FacetGroup[];
@@ -33,6 +34,8 @@ export function ShopBrowser({
   priceRange: { min: number; max: number };
   currency: string;
   total: number;
+  /** Page the filters apply to, e.g. a collection page. */
+  basePath?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -44,7 +47,7 @@ export function ShopBrowser({
   const go = (next: ShopFilters) =>
     startTransition(() => {
       setCurrent(next);
-      router.push(`/shop${filtersToQuery(next)}`, { scroll: false });
+      router.push(`${basePath}${filtersToQuery(next)}`, { scroll: false });
     });
 
   const toggle = (group: FacetGroup, slug: string) => {

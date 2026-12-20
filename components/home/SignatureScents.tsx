@@ -4,13 +4,7 @@ import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
 
-/**
- * Up to four products from the collection chosen under Admin > Storefront.
- * Deliberately asymmetric grid: cards break the baseline at lg so the block
- * reads as an editorial spread rather than a catalogue row.
- */
-const OFFSETS = ["lg:mt-0", "lg:mt-20", "lg:mt-6", "lg:mt-28"];
-
+/** Up to four products from the collection chosen under Admin > Storefront. */
 export function SignatureScents({
   collection,
   products,
@@ -23,7 +17,7 @@ export function SignatureScents({
   intro: string;
 }) {
   return (
-    <section id="signature" className="shell py-24 md:py-32 lg:py-40">
+    <section id="signature" className="shell py-16 md:py-24">
       <SectionHeading
         label={collection.name}
         title={title}
@@ -39,9 +33,9 @@ export function SignatureScents({
         }
       />
 
-      <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-14 lg:mt-20 lg:grid-cols-4 lg:gap-x-8">
+      <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 lg:mt-14 lg:grid-cols-4 lg:gap-x-8">
         {products.map((product, i) => (
-          <FadeIn key={product.id} as="li" delay={i * 0.09} y={40} className={OFFSETS[i % OFFSETS.length]}>
+          <FadeIn key={product.id} as="li" delay={i * 0.09} y={40}>
             <ShopProductCard product={product} sizes="(max-width: 1024px) 46vw, 23vw" />
           </FadeIn>
         ))}

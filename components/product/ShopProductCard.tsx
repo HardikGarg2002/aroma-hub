@@ -25,7 +25,7 @@ export function ShopProductCard({
   const tag = is_bestseller ? "Bestseller" : collections[0]?.name;
 
   return (
-    <article className="group">
+    <article className="group @container">
       <Link href={`/products/${id}`} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-[2px] bg-paper">
           {image_url ? (
@@ -72,15 +72,17 @@ export function ShopProductCard({
           </span>
         </div>
 
-        <div className="mt-4 flex items-start justify-between gap-3">
+        {/* Price sits under the name until the card itself is 20rem wide, so a sale
+            price never squeezes the name out, whatever grid the card is in. */}
+        <div className="mt-4 flex flex-col gap-2 @xs:flex-row @xs:items-start @xs:justify-between @xs:gap-3">
           <div className="min-w-0">
             <h3 className="truncate font-display text-[20px] leading-tight md:text-[22px]">{name}</h3>
             {inspired_by && (
               <p className="mt-1 truncate text-[12px] tracking-wide text-muted">Inspired by {inspired_by}</p>
             )}
           </div>
-          <div className="shrink-0 text-right">
-            <Price price={price} mrp={mrp} currency={currency} className="justify-end" />
+          <div className="@xs:shrink-0 @xs:text-right">
+            <Price price={price} mrp={mrp} currency={currency} className="flex-nowrap whitespace-nowrap @xs:justify-end" />
             {size_options.length > 0 && (
               <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-muted">
                 {size_options.length === 1 ? size_options[0] : `${size_options.length} sizes`}

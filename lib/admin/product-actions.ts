@@ -197,6 +197,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 
   revalidatePath("/admin/products");
   revalidatePath("/collections");
+  revalidatePath("/collections/[slug]", "page");
   revalidatePath("/shop");
   revalidatePath("/products/[id]", "page");
   revalidatePath("/");
@@ -209,6 +210,7 @@ export async function toggleProductActive(id: string, isActive: boolean) {
   if (!(await setProductActive(id, isActive))) throw new Error("Product not found.");
   revalidatePath("/admin/products");
   revalidatePath("/collections");
+  revalidatePath("/collections/[slug]", "page");
   revalidatePath("/shop");
   revalidatePath("/products/[id]", "page");
   revalidatePath("/");

@@ -74,6 +74,7 @@ export async function saveCollection(
 
   revalidatePath("/admin/collections");
   revalidatePath("/collections");
+  revalidatePath("/collections/[slug]", "page");
   revalidatePath("/shop");
   revalidatePath("/products/[id]", "page");
   // The homepage Signature section shows a collection.
@@ -88,6 +89,7 @@ export async function toggleCollectionActive(id: string, isActive: boolean) {
   if (!(await setCollectionActive(id, isActive))) throw new Error("Collection not found.");
   revalidatePath("/admin/collections");
   revalidatePath("/collections");
+  revalidatePath("/collections/[slug]", "page");
   revalidatePath("/shop");
   revalidatePath("/products/[id]", "page");
   // The homepage Signature section shows a collection.

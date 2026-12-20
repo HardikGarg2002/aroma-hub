@@ -40,6 +40,26 @@ export async function getCollectionSummaries(): Promise<CollectionSummary[]> {
     });
 }
 
+/** An active collection by slug, with its active products; null if there's no such live collection. */
+export async function getCollectionBySlug(
+  slug: string,
+): Promise<{ collection: Omit<CollectionSummary, "product_count">; products: ShopProduct[] } | null> {
+  const collection = (await listCollections()).find((c) => c.is_active && c.slug === slug);
+  if (!collection) return null;
+
+  const products = (await getShopProducts()).filter((p) => p.collections.some((c) => c.id === collection.id));
+  return {
+    collection: {
+      id: collection.id,
+      name: collection.name,
+      slug: collection.slug,
+      description: collection.description,
+      image_url: collection.image_url,
+    },
+    products,
+  };
+}
+
 export interface CollectionRef {
   id: string;
   name: string;

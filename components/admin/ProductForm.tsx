@@ -270,7 +270,7 @@ export function ProductForm({ product, currencies, collections, tagGroups, sizeP
           <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-line pt-4">
             <span>
               <span className="block text-sm font-medium">Bestseller</span>
-              <span className="block text-xs text-muted">In the homepage Bestsellers rail, badged on cards</span>
+              <span className="block text-xs text-muted">In the homepage Bestsellers section, badged on cards</span>
             </span>
             <input
               type="checkbox"
