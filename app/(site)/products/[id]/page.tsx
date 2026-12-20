@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getProductDetail, getRelatedProducts, getTagTaxonomy } from "@/lib/catalog";
 import { BLUR, canOptimize } from "@/lib/images";
 import { getSiteSettings } from "@/lib/settings";
+import { FREE_SHIPPING_FROM } from "@/lib/checkout/pricing";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
@@ -118,7 +119,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
             </div>
 
             <p className="mt-5 text-[13px] text-muted">
-              Complimentary shipping on orders over $95. Taxes calculated at checkout.
+              Complimentary shipping on orders over ${FREE_SHIPPING_FROM}. Taxes calculated at checkout.
             </p>
 
             {product.description && (

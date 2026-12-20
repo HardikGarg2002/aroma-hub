@@ -6,11 +6,10 @@ import { m } from "motion/react";
 import { cn } from "@/lib/cn";
 import { EASE_OUT } from "@/lib/motion";
 import { useScrollDirection } from "@/hooks/useScrollDirection";
-import { NavLinks } from "@/components/layout/NavLinks";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { CartButton } from "@/components/layout/CartButton";
 import { CartSheet } from "@/components/cart/CartSheet";
-import { SearchDialog } from "@/components/search/SearchDialog";
+import { SearchDialog, preloadSearchPanel } from "@/components/search/SearchDialog";
 import { useSearchUi } from "@/lib/ui/search-store";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import type { NavLink } from "@/lib/navigation";
@@ -22,9 +21,13 @@ import type { NavLink } from "@/lib/navigation";
 export function Header({
   announcements,
   navLinks,
+  desktopNav,
 }: {
   announcements: readonly string[] | null;
+  /** For the mobile menu, which animates each link and so needs the data. */
   navLinks: readonly NavLink[];
+  /** The desktop nav, rendered on the server (see NavLinks). */
+  desktopNav: React.ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const searchOpen = useSearchUi((s) => s.open);
@@ -81,7 +84,7 @@ export function Header({
               <span className="block h-px w-4 bg-ink" />
             </button>
 
-            <NavLinks links={navLinks} className="hidden lg:flex" />
+            {desktopNav}
           </div>
 
           {/* Centre: wordmark */}
@@ -98,6 +101,8 @@ export function Header({
             <button
               type="button"
               onClick={openSearch}
+              onPointerEnter={preloadSearchPanel}
+              onFocus={preloadSearchPanel}
               aria-label="Search"
               aria-haspopup="dialog"
               aria-expanded={searchOpen}

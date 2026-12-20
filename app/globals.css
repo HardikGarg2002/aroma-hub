@@ -320,13 +320,28 @@ html[data-intro="playing"] .wipe-up {
   }
 }
 
+/* The hero's "Scroll" cue: a short bar sliding along its hairline track. */
+.scroll-cue {
+  animation: aroma-scroll-cue 2.2s ease-in-out infinite;
+}
+
+@keyframes aroma-scroll-cue {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 /* Reduced motion: show everything immediately, in place. The global
    duration override above already collapses the timing; this makes sure
    nothing is left mid-keyframe. */
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .mask-up,
-  .wipe-up {
+  .wipe-up,
+  .scroll-cue {
     animation: none;
     opacity: 1;
     transform: none;

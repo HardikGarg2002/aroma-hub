@@ -1,15 +1,16 @@
-"use client";
-
-import { useRef } from "react";
-import { m, useScroll, useTransform } from "motion/react";
 import { SITE_IMAGES } from "@/lib/images";
 import { ParallaxImage } from "@/components/ui/ParallaxImage";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { useSearchUi } from "@/lib/ui/search-store";
+import { OpenSearchMagneticButton } from "@/components/search/OpenSearchButton";
+import { HeroScrollLayer, HeroScrollSection } from "@/components/home/HeroScroll";
 
 const HEADLINE = ["The scents", "you love,", "made to last"];
 
 /**
+ * A server component: the copy, grid and image markup ship as HTML, and only
+ * the interactive pieces (scroll fade, parallax, magnetic buttons) are client
+ * islands.
+ *
  * The entrance animation here is CSS (`rise` / `mask-up` / `wipe-up` in
  * globals.css), not Motion.
  *
@@ -22,22 +23,8 @@ const HEADLINE = ["The scents", "you love,", "made to last"];
  * genuine progressive enhancement: their resting state is fully visible.
  */
 export function Hero() {
-  const ref = useRef<HTMLElement>(null);
-  const openSearch = useSearchUi((s) => s.openSearch);
-
-  // Lift and fade the copy as the next section arrives underneath it.
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
-  const copyY = useTransform(scrollYProgress, [0, 1], ["0%", "35%"]);
-  const copyOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-
   return (
-    <section
-      ref={ref}
-      className="relative overflow-hidden pb-16 pt-28 md:pb-24 md:pt-32 lg:pb-28 lg:pt-36"
-    >
+    <HeroScrollSection className="relative overflow-hidden pb-16 pt-28 md:pb-24 md:pt-32 lg:pb-28 lg:pt-36">
       {/* Hairline grid, drawn behind everything */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="shell h-full">
@@ -56,7 +43,7 @@ export function Hero() {
       <div className="shell relative">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Copy column — CSS handles the entrance, Motion the scroll fade */}
-          <m.div className="lg:col-span-6" style={{ y: copyY, opacity: copyOpacity }}>
+          <HeroScrollLayer lift className="lg:col-span-6">
             <span
               className="label rise block"
               style={{ "--d": "0.15s" } as React.CSSProperties}
@@ -98,11 +85,11 @@ export function Hero() {
               style={{ "--d": "0.74s" } as React.CSSProperties}
             >
               <MagneticButton href="/shop">Shop the collection</MagneticButton>
-              <MagneticButton onClick={openSearch} variant="outline">
+              <OpenSearchMagneticButton variant="outline">
                 Search a fragrance you love
-              </MagneticButton>
+              </OpenSearchMagneticButton>
             </div>
-          </m.div>
+          </HeroScrollLayer>
 
           {/* Image column */}
           <div className="relative lg:col-span-6">
@@ -139,22 +126,18 @@ export function Hero() {
             The Motion scroll-fade and the CSS entrance both want `opacity`,
             and a CSS animation with `both` fill would win permanently — so
             they live on separate elements. */}
-        <m.div className="mt-24 lg:mt-16" style={{ opacity: copyOpacity }}>
+        <HeroScrollLayer className="mt-24 lg:mt-16">
           <div
             className="rise flex items-center gap-4"
             style={{ "--d": "0.95s" } as React.CSSProperties}
           >
             <span className="label">Scroll</span>
             <div className="relative h-px w-24 overflow-hidden bg-line">
-              <m.span
-                className="absolute inset-y-0 left-0 w-8 bg-ink"
-                animate={{ x: ["-100%", "300%"] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-              />
+              <span className="scroll-cue absolute inset-y-0 left-0 w-8 bg-ink" />
             </div>
           </div>
-        </m.div>
+        </HeroScrollLayer>
       </div>
-    </section>
+    </HeroScrollSection>
   );
 }

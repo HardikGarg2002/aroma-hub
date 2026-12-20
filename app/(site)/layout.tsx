@@ -1,8 +1,10 @@
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { Header } from "@/components/layout/Header";
+import { NavLinks } from "@/components/layout/NavLinks";
 import { Footer } from "@/components/layout/Footer";
 import { WhatsAppFloat } from "@/components/layout/WhatsAppFloat";
+import { HideOnPaths } from "@/components/layout/HideOnPaths";
 import { PromoPopup } from "@/components/promo/PromoPopup";
 import { Cursor } from "@/components/ui/Cursor";
 import { LoaderCurtain } from "@/components/ui/LoaderCurtain";
@@ -26,13 +28,21 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <LoaderCurtain />
         <Cursor />
 
-        <Header announcements={announcements} navLinks={navLinks} />
+        <Header
+          announcements={announcements}
+          navLinks={navLinks}
+          desktopNav={<NavLinks links={navLinks} className="hidden lg:flex" />}
+        />
 
         <main className="flex-1">{children}</main>
 
         <Footer />
 
-        {chatHref && <WhatsAppFloat href={chatHref} />}
+        {chatHref && (
+          <HideOnPaths prefixes={["/checkout"]}>
+            <WhatsAppFloat href={chatHref} />
+          </HideOnPaths>
+        )}
         {popup.enabled && popup.title && <PromoPopup popup={popup} />}
       </SmoothScroll>
     </MotionProvider>

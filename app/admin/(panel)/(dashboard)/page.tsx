@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/OrderBadges";
 import { SalesChart } from "@/components/admin/dashboard/SalesChart";
+import { SalesTable } from "@/components/admin/dashboard/SalesTable";
 import { StatTile } from "@/components/admin/dashboard/StatTile";
 import { TopProducts } from "@/components/admin/dashboard/TopProducts";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -99,6 +100,7 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
           <div className="mt-6 grid gap-4 lg:grid-cols-3">
             <Card title={`Sales per ${a.granularity}`} className="lg:col-span-2">
               <SalesChart series={a.series} currency={a.currency} granularity={a.granularity} />
+              <SalesTable series={a.series} currency={a.currency} granularity={a.granularity} />
             </Card>
 
             <Card title="Orders by status">

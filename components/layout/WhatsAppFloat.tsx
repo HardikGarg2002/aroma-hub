@@ -1,18 +1,13 @@
-"use client";
-
-import { usePathname } from "next/navigation";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 /**
  * Floating "chat with us" button. A round icon at rest; on hover or keyboard
  * focus it widens leftwards to reveal a label, so the icon stays pinned to the
- * corner. Kept off checkout, where it would sit over the payment buttons and
- * pull people out of the flow.
+ * corner. CSS-only, so it stays a server component; the layout wraps it in
+ * HideOnPaths to keep it off checkout, where it would sit over the payment
+ * buttons and pull people out of the flow.
  */
 export function WhatsAppFloat({ href }: { href: string }) {
-  const pathname = usePathname();
-  if (pathname.startsWith("/checkout")) return null;
-
   return (
     <a
       href={href}
