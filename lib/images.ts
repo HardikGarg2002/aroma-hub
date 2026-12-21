@@ -68,8 +68,21 @@ export const SITE_IMAGES = {
 } as const;
 
 /**
- * Whether next/image may optimize this URL, i.e. its host is allowlisted in
- * next.config.ts. Admin-entered URLs can point anywhere; render those with
+ * Homepage mood tiles, by tag slug. Used until a mood has its own image in
+ * Admin > Tags. Placeholders cropped from the design mockup (public/moods).
+ */
+export const MOOD_IMAGES: Record<string, string | undefined> = {
+  "dark-mysterious": "/moods/dark-mysterious.jpg",
+  "fresh-clean": "/moods/fresh-clean.jpg",
+  "warm-cozy": "/moods/warm-cozy.jpg",
+  "romantic-soft": "/moods/romantic-soft.jpg",
+  "sweet-fruity": "/moods/sweet-fruity.jpg",
+  "fresh-floral": "/moods/fresh-floral.jpg",
+};
+
+/**
+ * Whether next/image may optimize this URL, i.e. it is a file in
+ * /public or its host is allowlisted in next.config.ts. Admin-entered URLs can point anywhere; render those with
  * `unoptimized` instead of letting next/image throw.
  */
 const STORAGE = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -77,4 +90,4 @@ const STORAGE = process.env.NEXT_PUBLIC_SUPABASE_URL
   : null;
 
 export const canOptimize = (src: string) =>
-  src.startsWith(`${CDN}/`) || (STORAGE !== null && src.startsWith(STORAGE));
+  /^\/(?!\/)/.test(src) || src.startsWith(`${CDN}/`) || (STORAGE !== null && src.startsWith(STORAGE));
