@@ -3,11 +3,24 @@
  * social cards. Set NEXT_PUBLIC_SITE_URL in production; on Vercel the
  * production domain is used when it's unset.
  */
-const configured =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+const configured = (process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || "").trim();
 
-export const SITE_URL = (configured || "http://localhost:3000").replace(/\/+$/, "");
+if (!configured && process.env.NODE_ENV === "production") {
+  console.warn(
+    "NEXT_PUBLIC_SITE_URL is not set: canonical links, social cards, robots.txt and the sitemap will point to http://localhost:3000.",
+  );
+}
+
+/** The origin of a configured address; a bare domain like "aromahub.ca" gets https://. */
+function toOrigin(value: string): string {
+  const url = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  if (!URL.canParse(url)) {
+    throw new Error(`NEXT_PUBLIC_SITE_URL is not a valid address: "${value}". Use e.g. https://aromahub.ca`);
+  }
+  return new URL(url).origin;
+}
+
+export const SITE_URL = configured ? toOrigin(configured) : "http://localhost:3000";
 
 export const SITE_NAME = "Aromahub";
 
