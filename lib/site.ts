@@ -24,6 +24,12 @@ export const SITE_URL = configured ? toOrigin(configured) : "http://localhost:30
 
 export const SITE_NAME = "Aromahub";
 
+/** Public contact details. `phone.href` is the dialable form of `phone.label`. */
+export const CONTACT = {
+  email: "info.aromahub@gmail.com",
+  phone: { label: "778-345-4001", href: "tel:+17783454001" },
+} as const;
+
 /** Absolute URL for a site path, e.g. absoluteUrl("/shop"). */
 export const absoluteUrl = (path: string) => `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 

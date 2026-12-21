@@ -7,13 +7,14 @@ import { SalesTable } from "@/components/admin/dashboard/SalesTable";
 import { StatTile } from "@/components/admin/dashboard/StatTile";
 import { TopProducts } from "@/components/admin/dashboard/TopProducts";
 import { requireAdmin } from "@/lib/admin/auth";
-import { listOrders } from "@/lib/admin/orders";
+import { listOrdersPage, listOrdersSince } from "@/lib/admin/orders";
 import {
   DEFAULT_RANGE,
   RANGES,
   computeAnalytics,
   dayKey,
   isRangeKey,
+  ordersNeededSince,
   type RangeKey,
 } from "@/lib/admin/analytics";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
@@ -29,8 +30,11 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
   const { range: raw } = await searchParams;
   const range: RangeKey = isRangeKey(raw) ? raw : DEFAULT_RANGE;
 
-  const orders = await listOrders();
-  const a = computeAnalytics(orders, range);
+  const now = new Date();
+  const orders = await listOrdersSince(ordersNeededSince(range, now));
+  const a = computeAnalytics(orders, range, now);
+  // Only recent orders were loaded, so "none" may just mean none lately.
+  const noOrdersEver = orders.length === 0 && (await listOrdersPage(1, 1)).length === 0;
   const money = (n: number) => formatMoney(n, a.currency);
   const prev = a.previous ?? undefined;
 
@@ -90,7 +94,7 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
         <div className="mt-6 rounded-lg border border-dashed border-line bg-paper px-6 py-16 text-center">
           <p className="font-display text-2xl">No orders in this period</p>
           <p className="mt-2 text-sm text-muted">
-            {orders.length === 0
+            {noOrdersEver
               ? "Charts and best sellers will appear here once customers start placing orders."
               : "Try a longer date range."}
           </p>

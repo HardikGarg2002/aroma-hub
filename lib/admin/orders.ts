@@ -10,7 +10,9 @@ import * as db from "./orders.supabase";
 
 const impl = ORDERS_SOURCE === "supabase" ? db : mock;
 
-export const listOrders = impl.listOrders;
+export const listOrdersSince = impl.listOrdersSince;
+export const listOrdersPage = impl.listOrdersPage;
+export const listOrderStatuses = impl.listOrderStatuses;
 export const getOrder = impl.getOrder;
 export const updateOrderStatus = impl.updateOrderStatus;
 export const createOrder = impl.createOrder;

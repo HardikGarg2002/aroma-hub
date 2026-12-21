@@ -8,7 +8,7 @@ import { ProductThumb } from "@/components/admin/ProductThumb";
 import { Section } from "@/components/admin/form";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getOrder } from "@/lib/admin/orders";
-import { getProduct } from "@/lib/admin/products";
+import { findExistingProductIds } from "@/lib/admin/products";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[id]">): Promise<Metadata> {
@@ -22,9 +22,7 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
   if (!order) notFound();
 
   // Line items are snapshots; only link through to products that still exist.
-  const existing = new Set(
-    (await Promise.all(order.items.map((it) => getProduct(it.product_id)))).flatMap((p) => (p ? [p.id] : [])),
-  );
+  const existing = await findExistingProductIds(order.items.map((it) => it.product_id));
   const money = (n: number) => formatMoney(n, order.currency);
   const a = order.shipping_address;
 
