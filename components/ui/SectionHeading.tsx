@@ -14,9 +14,11 @@ interface SectionHeadingProps {
   as?: "h1" | "h2" | "h3";
   /** Trailing slot, e.g. a "view all" link on the right. */
   action?: React.ReactNode;
+  /** Hairline under the heading. */
+  rule?: boolean;
 }
 
-/** Eyebrow + display heading + hairline rule. Used by every section. */
+/** Eyebrow + display heading + optional hairline rule. Used by every section. */
 export function SectionHeading({
   label,
   title,
@@ -25,6 +27,7 @@ export function SectionHeading({
   align = "left",
   as = "h2",
   action,
+  rule = true,
 }: SectionHeadingProps) {
   return (
     <div className={cn("w-full", className)}>
@@ -63,7 +66,7 @@ export function SectionHeading({
         {action ? <FadeIn y={16} delay={0.18}>{action}</FadeIn> : null}
       </div>
 
-      <Rule className="mt-10" delay={0.2} />
+      {rule && <Rule className="mt-10" delay={0.2} />}
     </div>
   );
 }

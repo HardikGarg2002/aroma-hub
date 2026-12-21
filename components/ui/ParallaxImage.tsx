@@ -19,6 +19,8 @@ interface ParallaxImageProps {
   /** Load eagerly and preload — use for above-the-fold imagery only. */
   eager?: boolean;
   quality?: number;
+  /** Skip next/image optimization, for hosts not in next.config.ts. */
+  unoptimized?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export function ParallaxImage({
   sizes = "(max-width: 768px) 100vw, 50vw",
   eager = false,
   quality = 75,
+  unoptimized = false,
 }: ParallaxImageProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -60,6 +63,7 @@ export function ParallaxImage({
           fill
           sizes={sizes}
           quality={quality}
+          unoptimized={unoptimized}
           placeholder="blur"
           blurDataURL={BLUR}
           loading={eager ? "eager" : "lazy"}
