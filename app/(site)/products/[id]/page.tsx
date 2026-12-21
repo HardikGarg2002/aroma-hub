@@ -84,7 +84,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
           </ol>
         </nav>
 
-        <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 xl:gap-24">
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 xl:gap-24">
           {/* Images — pinned while the details scroll on large screens */}
           <div className="lg:sticky lg:top-28 lg:self-start">
             <ProductGallery images={product.images} name={product.name} />

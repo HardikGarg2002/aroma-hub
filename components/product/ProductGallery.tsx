@@ -1,25 +1,35 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { BLUR, canOptimize } from "@/lib/images";
 
 /**
  * Product page images: a swipeable, scroll-snapping frame with thumbnails
  * below. With a single image it is just the frame.
+ *
+ * Until the two-column layout, thumbnails stay in one row that scrolls
+ * sideways, so more images never push the name and price further down.
  */
 export function ProductGallery({ images, name }: { images: string[]; name: string }) {
   const track = useRef<HTMLDivElement>(null);
+  const thumbs = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
   const several = images.length > 1;
 
   const show = (i: number) => {
-    const el = track.current;
-    if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ left: i * el.clientWidth, behavior: reduced ? "auto" : "smooth" });
+    if (track.current) scrollSideways(track.current, i * track.current.clientWidth);
   };
+
+  // Keep the current thumbnail in view, centred where there's room. Not
+  // scrollIntoView, which could also move the page.
+  useEffect(() => {
+    const row = thumbs.current;
+    const thumb = row?.children[active];
+    if (!row || !(thumb instanceof HTMLElement)) return;
+    scrollSideways(row, thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2);
+  }, [active]);
 
   if (images.length === 0) {
     return (
@@ -58,9 +68,13 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       </div>
 
       {several && (
-        <ul className="mt-3 flex flex-wrap gap-2.5">
+        <ul
+          ref={thumbs}
+          // The padding, cancelled by the margin, keeps focus rings from being clipped.
+          className="relative -mx-1.5 -mb-1.5 mt-1.5 flex gap-2.5 overflow-x-auto p-1.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible [&::-webkit-scrollbar]:hidden"
+        >
           {images.map((src, i) => (
-            <li key={src}>
+            <li key={src} className="shrink-0">
               <button
                 type="button"
                 onClick={() => show(i)}
@@ -79,4 +93,9 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       )}
     </div>
   );
+}
+
+function scrollSideways(el: HTMLElement, left: number) {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollTo({ left, behavior: reduced ? "auto" : "smooth" });
 }
