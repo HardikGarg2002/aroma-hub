@@ -1,5 +1,8 @@
 "use server";
 
+import { updateTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/cache-tags";
+import type { AdminOrder } from "@/types/admin";
 import { createOrder, getOrderByPaymentReference } from "@/lib/admin/orders";
 import {
   PayPalError,
@@ -41,6 +44,10 @@ export async function startPayPalCheckout(req: CheckoutRequest): Promise<{ ok: t
     const customer = cleanCustomer(req.customer);
 
     const quote = await buildQuote(req.items, req.coupon_code, customer.province);
+    // Something sold out since the summary was shown: let the buyer see the
+    // new cart and total before paying. The checkout re-quotes on failure.
+    const changed = quote.unavailable[0] ?? quote.limited[0];
+    if (changed) return { ok: false, error: `${changed.message} Please review your order and try again.` };
     if (!quote.items.length) return { ok: false, error: "Your cart is empty." };
 
     const { id } = await createPayPalOrder({
@@ -94,15 +101,17 @@ export async function completePayPalCheckout(
       return { ok: false, error: "Please check your details." };
     }
     const customer = cleanCustomer(req.customer);
-    const quote = await buildQuote(req.items, req.coupon_code, customer.province);
-    if (!quote.items.length) return { ok: false, error: "Your cart is empty." };
-
     const paypal = await getPayPalOrder(id);
     // COMPLETED here means we captured before but failed to save the order;
     // fall through and save it now rather than charging again.
     if (paypal.status !== "APPROVED" && paypal.status !== "COMPLETED") {
       return { ok: false, error: "The payment wasn't approved in PayPal. You haven't been charged." };
     }
+
+    const quote = await buildQuote(req.items, req.coupon_code, customer.province, {
+      // Already paid: the last bottle may have been this buyer's own.
+      checkStock: paypal.status !== "COMPLETED",
+    });
     if (!sameAmount(paypal.amount, quote)) {
       return {
         ok: false,
@@ -118,8 +127,10 @@ export async function completePayPalCheckout(
       }
     }
 
+    let order: AdminOrder;
     try {
-      const order = await createOrder({
+      // Saving a paid order also takes its items off stock (0009_stock_on_order.sql).
+      order = await createOrder({
         status: "processing",
         payment_status: "paid",
         customer_name: customer.name,
@@ -145,7 +156,6 @@ export async function completePayPalCheckout(
         payment_provider: "paypal",
         payment_reference: id,
       });
-      return { ok: true, order_number: order.order_number };
     } catch (error) {
       // Money taken but no order row: the worst case. Log everything needed
       // to recover it by hand; calling this again will retry the save.
@@ -155,6 +165,10 @@ export async function completePayPalCheckout(
         error: `Your payment went through, but we couldn't save your order. Please contact us with payment reference ${id}.`,
       };
     }
+
+    // Stock changed; show sizes that just sold out as sold out.
+    updateTag(CATALOG_TAG);
+    return { ok: true, order_number: order.order_number };
   } catch (error) {
     return fail(error);
   }

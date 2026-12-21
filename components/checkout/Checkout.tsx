@@ -36,7 +36,8 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
   const coupon = useCartStore((s) => s.coupon);
   const clearCart = useCartStore((s) => s.clear);
   const removeItem = useCartStore((s) => s.removeItem);
-  /** Why items were taken out of the cart; kept after they're gone so the message stays. */
+  const setQuantity = useCartStore((s) => s.setQuantity);
+  /** Why items were taken out of the cart or reduced; kept afterwards so the message stays. */
   const [removed, setRemoved] = useState<string[]>([]);
 
   const [customer, setCustomer] = useState<CheckoutCustomer>(EMPTY_CUSTOMER);
@@ -47,6 +48,8 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
+  /** Bumped when a payment attempt fails, to re-check prices and stock. */
+  const [attempt, setAttempt] = useState(0);
 
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
@@ -70,11 +73,12 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
       if (result.ok) {
         setQuote(result.quote);
         setQuoteError(null);
-        const { unavailable } = result.quote;
-        if (unavailable.length) {
-          setRemoved((prev) => [...new Set([...prev, ...unavailable.map((u) => u.message)])]);
+        const { unavailable, limited } = result.quote;
+        if (unavailable.length || limited.length) {
+          setRemoved((prev) => [...new Set([...prev, ...[...unavailable, ...limited].map((u) => u.message)])]);
           // Changes `lines`, which re-quotes what's left.
           for (const u of unavailable) removeItem(cartKey(u.product_id, u.size));
+          for (const l of limited) setQuantity(cartKey(l.product_id, l.size), l.available);
         }
       } else {
         setQuoteError(result.error);
@@ -84,7 +88,7 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [hydrated, lines, couponCode, customer.province, removeItem]);
+  }, [hydrated, lines, couponCode, customer.province, removeItem, setQuantity, attempt]);
 
   const clientErrors = validateCustomer(customer);
   const errorFor = (field: keyof CheckoutCustomer) =>
@@ -123,6 +127,7 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
     if (result.ok) return result.paypal_order_id;
     setPaying(false);
     setPayError(result.error);
+    setAttempt((n) => n + 1);
     if (result.fieldErrors) {
       setServerErrors(result.fieldErrors);
       focusFirstError(result.fieldErrors);
@@ -140,6 +145,7 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
     }
     setPaying(false);
     setPayError(result.error);
+    setAttempt((n) => n + 1);
   };
 
   const payWithTestGateway = async () => {

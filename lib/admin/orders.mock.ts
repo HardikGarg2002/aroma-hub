@@ -1,7 +1,9 @@
-import type { AdminOrder, AdminOrderItem, NewOrder, OrderStatus, PaymentStatus } from "@/types/admin";
+import type { AdminOrder, AdminOrderItem, NewOrder, OrderStatus, OrderSummary, PaymentStatus } from "@/types/admin";
 // The products facade, not products.mock: with ADMIN_ORDERS_SOURCE=mock and
 // products on Supabase, sample orders are made of the real catalogue.
 import { listProducts } from "./products";
+import { deductStock } from "./products.mock";
+import { usingSupabase } from "./data-source";
 import { shippingFor, taxRate } from "@/lib/checkout/pricing";
 
 /**
@@ -141,8 +143,20 @@ async function seed(): Promise<AdminOrder[]> {
 const store = globalThis as typeof globalThis & { __aromaAdminOrders?: Promise<AdminOrder[]> };
 const orders = () => (store.__aromaAdminOrders ??= seed());
 
-export async function listOrders(): Promise<AdminOrder[]> {
-  return [...(await orders())].sort((a, b) => b.created_at.localeCompare(a.created_at));
+export async function listOrdersSince(since: string | null): Promise<OrderSummary[]> {
+  return (await orders())
+    .filter((o) => !since || Date.parse(o.created_at) >= Date.parse(since))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function listOrdersPage(page: number, pageSize: number, status?: OrderStatus): Promise<OrderSummary[]> {
+  return (await listOrdersSince(null))
+    .filter((o) => !status || o.status === status)
+    .slice((page - 1) * pageSize, page * pageSize);
+}
+
+export async function listOrderStatuses(): Promise<OrderStatus[]> {
+  return (await orders()).map((o) => o.status);
 }
 
 export async function getOrder(id: string): Promise<AdminOrder | null> {
@@ -171,6 +185,8 @@ export async function createOrder(input: NewOrder): Promise<AdminOrder> {
     updated_at: now,
   };
   list.push(order);
+  // Sample orders never touch real stock, only the sample products'.
+  if (order.payment_status === "paid" && !usingSupabase) deductStock(order.items);
   return order;
 }
 

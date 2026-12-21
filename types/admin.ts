@@ -16,6 +16,28 @@ export interface AdminVariant {
   is_active: boolean;
 }
 
+/** The parts of an order that the orders list and the dashboard use. */
+export type OrderSummary = Pick<
+  AdminOrder,
+  | "id"
+  | "order_number"
+  | "status"
+  | "payment_status"
+  | "customer_name"
+  | "customer_email"
+  | "items"
+  | "total"
+  | "currency"
+  | "created_at"
+>;
+
+/** Units left of one size of a product. */
+export interface StockLevel {
+  product_id: string;
+  size: string;
+  stock_quantity: number;
+}
+
 /** A variant as submitted by the product form; id is absent when adding. */
 export type AdminVariantInput = Omit<AdminVariant, "id"> & { id?: string };
 

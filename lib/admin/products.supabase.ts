@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { AdminProduct, AdminProductInput, AdminVariant } from "@/types/admin";
+import type { AdminProduct, AdminProductInput, AdminVariant, StockLevel } from "@/types/admin";
 import { GalleryUnavailableError } from "./product-errors";
 
 /**
@@ -141,6 +141,30 @@ export async function getProduct(id: string): Promise<AdminProduct | null> {
   return data ? toProduct(data as unknown as Row) : null;
 }
 
+/** Which of these products still exist, in one query. */
+export async function findExistingProductIds(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const { data, error } = await supabaseAdmin()
+    .from(TABLE)
+    .select("id")
+    .in("id", [...new Set(ids)]);
+
+  if (error) throw new Error(`Failed to look up products: ${error.message}`);
+  return new Set(data.map((p) => p.id));
+}
+
+/** Current stock for every size of the given products. */
+export async function listStock(productIds: string[]): Promise<StockLevel[]> {
+  if (!productIds.length) return [];
+  const { data, error } = await supabaseAdmin()
+    .from(VARIANTS)
+    .select("product_id, size, stock_quantity")
+    .in("product_id", productIds);
+
+  if (error) throw new Error(`Failed to check stock: ${error.message}`);
+  return data;
+}
+
 export async function isProductCodeTaken(code: string, exceptId?: string) {
   let query = supabaseAdmin()
     .from(TABLE)
@@ -257,10 +281,8 @@ export async function updateProduct(
   return getProduct(id);
 }
 
-export async function setProductActive(
-  id: string,
-  isActive: boolean,
-): Promise<AdminProduct | null> {
+/** False if the product no longer exists. */
+export async function setProductActive(id: string, isActive: boolean): Promise<boolean> {
   const { data, error } = await supabaseAdmin()
     .from(TABLE)
     .update({ is_active: isActive })
@@ -269,7 +291,7 @@ export async function setProductActive(
     .maybeSingle();
 
   if (error) throw new Error(`Failed to update product: ${error.message}`);
-  return data ? getProduct(id) : null;
+  return data !== null;
 }
 
 /**
