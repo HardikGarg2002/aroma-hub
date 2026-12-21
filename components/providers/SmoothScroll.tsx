@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -25,6 +26,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
  * scrolling, and every ScrollTrigger timeline elsewhere is gated the same way.
  */
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
+  const lenisRef = useRef<Lenis | null>(null);
+
   useEffect(() => {
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -47,6 +50,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       lenis.on("scroll", ScrollTrigger.update);
 
       const instance = lenis;
+      lenisRef.current = instance;
       raf = (time: number) => instance.raf(time * 1000);
       gsap.ticker.add(raf);
       // GSAP's lag smoothing fights Lenis during heavy frames.
@@ -97,8 +101,38 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         gsap.ticker.lagSmoothing(500, 33);
       }
       lenis?.destroy();
+      lenisRef.current = null;
     };
   }, []);
 
-  return <>{children}</>;
+  return (
+    <>
+      {/* Reads the pathname, which dynamic routes only know at request time. */}
+      <Suspense>
+        <StopGlideOnNavigate lenisRef={lenisRef} />
+      </Suspense>
+      {children}
+    </>
+  );
+}
+
+/**
+ * Drops any leftover glide when the page changes. Otherwise a link clicked
+ * while the page is still gliding lets Lenis overwrite Next's scroll to top,
+ * and the new page opens partway down.
+ *
+ * Done on arrival rather than on click (Lenis's `stopInertiaOnNavigate`):
+ * a trackpad can send more wheel events after the click and restart the glide.
+ */
+function StopGlideOnNavigate({ lenisRef }: { lenisRef: React.RefObject<Lenis | null> }) {
+  const pathname = usePathname();
+
+  // A layout effect, so it runs before Lenis's next animation frame.
+  useLayoutEffect(() => {
+    // Stopping discards the glide in progress; starting accepts new input.
+    lenisRef.current?.stop();
+    lenisRef.current?.start();
+  }, [pathname, lenisRef]);
+
+  return null;
 }
