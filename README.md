@@ -44,7 +44,8 @@ the mode.
 2. Run the migrations in `supabase/migrations/` in order, in the Supabase SQL
    editor. `0001_collections_and_orders.sql` creates `collections` and
    `orders` (the pre-existing `products` table is left untouched);
-   `0005_coupons.sql` creates `coupons`. All are safe to re-run.
+   `0005_coupons.sql` creates `coupons`; `0008_product_gallery.sql` adds
+   extra images per product. All are safe to re-run.
 3. Start the app. To go back to sample data at any point, set
    `ADMIN_DATA_SOURCE=mock`.
 

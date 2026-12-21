@@ -2,6 +2,7 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { AdminProduct, AdminProductInput, AdminVariant } from "@/types/admin";
+import { GalleryUnavailableError } from "./product-errors";
 
 /**
  * Supabase-backed product store. Mirrors the function signatures in
@@ -16,9 +17,12 @@ const VARIANTS = "product_variants";
  * Single literal, not a concatenation: the SDK statically parses this string.
  * The trailing embed pulls each product's collections through the join table
  * in the same round trip, so listing products stays one query.
+ *
+ * `*` rather than named columns, so reads keep working on a database that
+ * hasn't had 0008_product_gallery.sql run yet.
  */
 const COLUMNS =
-  "id, product_code, name, inspired_by, description, currency, image_url, notes_top, notes_heart, notes_base, is_bestseller, is_active, created_at, updated_at, product_collections(collections(id, name)), product_tags(tag_id), product_variants(id, size, price, mrp, stock_quantity, is_active)" as const;
+  "*, product_collections(collections(id, name)), product_tags(tag_id), product_variants(id, size, price, mrp, stock_quantity, is_active)" as const;
 
 /** A row as selected by COLUMNS, before the embeds are flattened. */
 type Row = Omit<AdminProduct, "variants" | "collection_ids" | "collection_names" | "tag_ids"> & {
@@ -55,6 +59,8 @@ function toProduct(row: Row): AdminProduct {
     notes_top: rest.notes_top ?? [],
     notes_heart: rest.notes_heart ?? [],
     notes_base: rest.notes_base ?? [],
+    // Absent until 0008_product_gallery.sql has been run.
+    gallery_urls: rest.gallery_urls ?? [],
     is_bestseller: rest.is_bestseller ?? false,
     variants,
     collection_ids: collections.map((c) => c.id),
@@ -182,14 +188,33 @@ async function syncMemberships(
   if (addError) throw new Error(`${failure}: ${addError.message}`);
 }
 
+type ProductColumns = Omit<AdminProductInput, "collection_ids" | "variants" | "tag_ids">;
+
+/**
+ * Run a products write. If gallery_urls doesn't exist yet (0008 not run), a
+ * product without extra images is saved without that column; one with extra
+ * images fails before anything is written, rather than silently losing them.
+ */
+async function writeProductRow<R extends { error: { code: string; message: string } | null }>(
+  columns: ProductColumns,
+  write: (columns: ProductColumns) => PromiseLike<R>,
+): Promise<R> {
+  const result = await write(columns);
+  // PGRST204: column not found in the API's schema.
+  if (result.error?.code !== "PGRST204" || !result.error.message.includes("gallery_urls")) return result;
+
+  if (columns.gallery_urls.length) throw new GalleryUnavailableError();
+  const { gallery_urls: _missing, ...rest } = columns;
+  void _missing;
+  return write(rest as ProductColumns);
+}
+
 export async function createProduct(input: AdminProductInput): Promise<AdminProduct> {
   const { collection_ids, variants, tag_ids, ...columns } = input;
 
-  const { data, error } = await supabaseAdmin()
-    .from(TABLE)
-    .insert(columns)
-    .select("id")
-    .single();
+  const { data, error } = await writeProductRow(columns, (row) =>
+    supabaseAdmin().from(TABLE).insert(row).select("id").single(),
+  );
 
   if (error) throw new Error(`Failed to create product: ${error.message}`);
 
@@ -213,12 +238,9 @@ export async function updateProduct(
 ): Promise<AdminProduct | null> {
   const { collection_ids, variants, tag_ids, ...columns } = input;
 
-  const { data, error } = await supabaseAdmin()
-    .from(TABLE)
-    .update(columns)
-    .eq("id", id)
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await writeProductRow(columns, (row) =>
+    supabaseAdmin().from(TABLE).update(row).eq("id", id).select("id").maybeSingle(),
+  );
 
   if (error) throw new Error(`Failed to update product: ${error.message}`);
   if (!data) return null;
