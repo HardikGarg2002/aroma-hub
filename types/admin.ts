@@ -39,7 +39,10 @@ export interface AdminProduct {
   collection_names: string[];
   /** Tags (gender, mood, family, ...) via the product_tags join table. */
   tag_ids: string[];
+  /** Cover image: used on cards, orders and social previews. */
   image_url: string | null;
+  /** Further images in display order, shown after the cover on the product page. */
+  gallery_urls: string[];
   /** Scent notes, shown as a pyramid on the product page. */
   notes_top: string[];
   notes_heart: string[];

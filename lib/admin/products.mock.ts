@@ -100,6 +100,8 @@ function seed(): AdminProduct[] {
     collection_names: ids.length ? [collection] : [],
     tag_ids: seedTagIds(name),
     image_url: image,
+    // A second angle, so the sample data exercises the product gallery.
+    gallery_urls: Object.values(PRODUCT_IMAGES).filter((s) => s.src === image).map((s) => s.hover),
     // Notes come from the static homepage catalogue, matched by name.
     notes_top: PRODUCTS.find((p) => p.name === name)?.notes.top ?? [],
     notes_heart: PRODUCTS.find((p) => p.name === name)?.notes.heart ?? [],

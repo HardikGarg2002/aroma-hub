@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { saveProduct, type ProductFormValues, type VariantFormValues } from "@/lib/admin/product-actions";
 import type { AdminProduct } from "@/types/admin";
 import { cn } from "@/lib/cn";
-import { ImageField } from "./ImageField";
+import { ProductImagesField } from "./ProductImagesField";
 import { TagPicker, type TagPickerGroup } from "./TagPicker";
 import { Field, Section, input } from "./form";
 
@@ -37,7 +37,7 @@ function toValues(p: AdminProduct | null): ProductFormValues {
       : [{ size: "50 ml", price: "", mrp: "", stock_quantity: "0", is_active: true }],
     collection_ids: p?.collection_ids ?? [],
     tag_ids: p?.tag_ids ?? [],
-    image_url: p?.image_url ?? "",
+    image_urls: p ? [p.image_url, ...p.gallery_urls].filter((url): url is string => Boolean(url)) : [],
     notes_top: p?.notes_top.join(", ") ?? "",
     notes_heart: p?.notes_heart.join(", ") ?? "",
     notes_base: p?.notes_base.join(", ") ?? "",
@@ -54,6 +54,9 @@ export function ProductForm({ product, currencies, collections, tagGroups, sizeP
   const errors = state?.errors ?? {};
 
   const [variants, setVariants] = useState<VariantFormValues[]>(values.variants);
+
+  // Saving mid-upload would drop the images still on their way.
+  const [uploading, setUploading] = useState(false);
 
   const setVariant = (i: number, patch: Partial<VariantFormValues>) =>
     setVariants((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -311,8 +314,13 @@ export function ProductForm({ product, currencies, collections, tagGroups, sizeP
           </Field>
         </Section>
 
-        <Section title="Image">
-          <ImageField name="image_url" defaultValue={values.image_url} error={errors.image_url} folder="products" />
+        <Section title="Images">
+          <ProductImagesField
+            name="image_urls"
+            defaultValue={values.image_urls}
+            error={errors.image_url}
+            onUploadingChange={setUploading}
+          />
         </Section>
       </div>
 
@@ -332,10 +340,10 @@ export function ProductForm({ product, currencies, collections, tagGroups, sizeP
         </Link>
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || uploading}
           className="rounded-md bg-ink px-5 py-2.5 text-sm font-medium text-bone transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {pending ? "Saving…" : product ? "Save changes" : "Create product"}
+          {pending ? "Saving…" : uploading ? "Uploading images…" : product ? "Save changes" : "Create product"}
         </button>
       </div>
     </form>

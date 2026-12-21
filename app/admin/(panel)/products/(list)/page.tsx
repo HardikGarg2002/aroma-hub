@@ -1,25 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminSearch } from "@/components/admin/AdminSearch";
 import { ProductThumb } from "@/components/admin/ProductThumb";
 import { StatusToggle } from "@/components/admin/StatusToggle";
 import { toggleProductActive } from "@/lib/admin/product-actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listProducts } from "@/lib/admin/products";
+import { filterProducts } from "@/lib/admin/product-search";
+import { MAX_QUERY_LENGTH } from "@/lib/search";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
 import { fromPrice } from "@/types/admin";
 
 export const metadata: Metadata = { title: "Products" };
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({ searchParams }: PageProps<"/admin/products">) {
   await requireAdmin();
-  const products = await listProducts();
+  const { q } = await searchParams;
+  const query = (typeof q === "string" ? q : "").slice(0, MAX_QUERY_LENGTH).trim();
+
+  const all = await listProducts();
+  const products = filterProducts(all, query);
 
   return (
     <>
       <AdminPageHeader
         title="Products"
-        description={`${products.length} products`}
+        description={query ? `${products.length} of ${all.length} products` : `${all.length} products`}
         actions={
           <Link
             href="/admin/products/new"
@@ -30,7 +37,15 @@ export default async function AdminProductsPage() {
         }
       />
 
-      <div className="mt-8 overflow-x-auto rounded-lg border border-line bg-paper">
+      <AdminSearch
+        path="/admin/products"
+        query={query}
+        label="Search products"
+        placeholder="Search by name, code, inspiration or collection"
+        maxLength={MAX_QUERY_LENGTH}
+      />
+
+      <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-paper">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="border-b border-line bg-bone/60 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
             <tr>
@@ -92,7 +107,7 @@ export default async function AdminProductsPage() {
             {products.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-12 text-center text-muted">
-                  No products yet.
+                  {query ? `No products match “${query}”.` : "No products yet."}
                 </td>
               </tr>
             )}

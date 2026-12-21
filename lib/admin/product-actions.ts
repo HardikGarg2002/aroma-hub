@@ -5,6 +5,8 @@ import { CATALOG_TAG } from "@/lib/cache-tags";
 import { redirect } from "next/navigation";
 import type { AdminProductInput, AdminVariantInput } from "@/types/admin";
 import { requireAdmin } from "./auth";
+import { GalleryUnavailableError } from "./product-errors";
+import { MAX_PRODUCT_IMAGES, isImageUrl } from "./upload-config";
 import { createProduct, isProductCodeTaken, setProductActive, updateProduct } from "./products";
 import { listTagGroups, listTags } from "./tags";
 
@@ -21,11 +23,13 @@ export type VariantFormValues = {
 };
 
 export type ProductFormValues = Record<
-  Exclude<keyof AdminProductInput, "variants" | "collection_ids" | "tag_ids">,
+  Exclude<keyof AdminProductInput, "variants" | "collection_ids" | "tag_ids" | "image_url" | "gallery_urls">,
   string
 > & {
   /** Selected tags across all groups; posted as hidden inputs. */
   tag_ids: string[];
+  /** Every image in display order; the first is the cover. */
+  image_urls: string[];
   /** One row per purchasable size, each with its own price. */
   variants: VariantFormValues[];
   /** Several collections per product; the form posts one value per checkbox. */
@@ -150,7 +154,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     variants: readVariants(formData),
     collection_ids: [...new Set(formData.getAll("collection_ids").map((s) => String(s).trim()).filter(Boolean))],
     tag_ids: [...new Set(formData.getAll("tag_ids").map((s) => String(s).trim()).filter(Boolean))],
-    image_url: text("image_url"),
+    image_urls: [...new Set(formData.getAll("image_urls").map((s) => String(s).trim()).filter(Boolean))],
     notes_top: text("notes_top"),
     notes_heart: text("notes_heart"),
     notes_base: text("notes_base"),
@@ -168,7 +172,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (!errors.variants) delete errors.variants;
   const tagError = await tagsError(values.tag_ids);
   if (tagError) errors.tag_ids = tagError;
-  if (values.image_url && !/^https?:\/\//i.test(values.image_url)) errors.image_url = "Must be an http(s) URL.";
+  if (!values.image_urls.every(isImageUrl)) errors.image_url = "Every image must be an http(s) URL.";
+  else if (values.image_urls.length > MAX_PRODUCT_IMAGES) errors.image_url = `Use up to ${MAX_PRODUCT_IMAGES} images.`;
 
   if (Object.keys(errors).length > 0) return { errors, values };
 
@@ -181,7 +186,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     variants: values.variants.map(toVariant),
     collection_ids: values.collection_ids,
     tag_ids: values.tag_ids,
-    image_url: values.image_url || null,
+    image_url: values.image_urls[0] ?? null,
+    gallery_urls: values.image_urls.slice(1),
     notes_top: parseNotes(values.notes_top),
     notes_heart: parseNotes(values.notes_heart),
     notes_base: parseNotes(values.notes_base),
@@ -189,11 +195,16 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     is_active: values.is_active === "true",
   };
 
-  if (id) {
-    const updated = await updateProduct(id, input);
-    if (!updated) return { errors: { form: "This product no longer exists." }, values };
-  } else {
-    await createProduct(input);
+  try {
+    if (id) {
+      const updated = await updateProduct(id, input);
+      if (!updated) return { errors: { form: "This product no longer exists." }, values };
+    } else {
+      await createProduct(input);
+    }
+  } catch (error) {
+    if (error instanceof GalleryUnavailableError) return { errors: { image_url: error.message }, values };
+    throw error;
   }
 
   // Storefront reads are cached (`use cache`); expire them so this change shows at once.

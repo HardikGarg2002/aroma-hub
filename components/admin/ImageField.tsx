@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { uploadImage } from "@/lib/admin/upload-actions";
-import { MAX_UPLOAD_BYTES, UPLOAD_ACCEPT, type UploadFolder } from "@/lib/admin/upload-config";
+import { MAX_UPLOAD_BYTES, UPLOAD_ACCEPT, isImageUrl, type UploadFolder } from "@/lib/admin/upload-config";
 import { ProductThumb } from "./ProductThumb";
 import { Field, input } from "./form";
 
@@ -57,7 +57,7 @@ export function ImageField({
     });
   };
 
-  const preview = previewable(url) ? url : null;
+  const preview = isImageUrl(url) ? url : null;
 
   return (
     <div className="space-y-3">
@@ -106,18 +106,4 @@ export function ImageField({
       <p className="text-xs text-muted">JPG, PNG, WebP, AVIF or GIF, up to 5 MB.</p>
     </div>
   );
-}
-
-/**
- * Only preview a complete http(s) URL with a host. While a link is being
- * typed ("https://", "https://ima…") next/image would throw on it and take
- * the whole form down.
- */
-function previewable(url: string) {
-  if (!/^https?:\/\//i.test(url)) return false;
-  try {
-    return new URL(url).hostname.length > 0;
-  } catch {
-    return false;
-  }
 }

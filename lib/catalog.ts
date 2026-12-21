@@ -199,6 +199,8 @@ export interface ShopProduct {
 export interface ProductDetail extends ShopProduct {
   product_code: string;
   description: string | null;
+  /** Cover first, then the gallery. Empty when the product has no images. */
+  images: string[];
   notes: { top: string[]; heart: string[]; base: string[] };
 }
 
@@ -290,6 +292,7 @@ async function loadProductDetail(id: string): Promise<ProductDetail | null> {
     ...toShopProduct(product, live, tags),
     product_code: product.product_code,
     description: product.description,
+    images: [...new Set([product.image_url, ...product.gallery_urls])].filter((url): url is string => Boolean(url)),
     notes: { top: product.notes_top, heart: product.notes_heart, base: product.notes_base },
   };
 }

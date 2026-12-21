@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getProductDetail, getRelatedProducts, getTagTaxonomy } from "@/lib/catalog";
-import { BLUR, canOptimize } from "@/lib/images";
 import { getSiteSettings } from "@/lib/settings";
 import { FREE_SHIPPING_FROM } from "@/lib/checkout/pricing";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
 
@@ -78,27 +77,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
         </nav>
 
         <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 xl:gap-24">
-          {/* Image — pinned while the details scroll on large screens */}
+          {/* Images — pinned while the details scroll on large screens */}
           <div className="lg:sticky lg:top-28 lg:self-start">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[2px] bg-paper">
-              {product.image_url ? (
-                <Image
-                  src={product.image_url}
-                  alt={product.name}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 92vw, 52vw"
-                  placeholder="blur"
-                  blurDataURL={BLUR}
-                  unoptimized={!canOptimize(product.image_url)}
-                  className="object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center font-display text-9xl text-ink/10">
-                  {product.name.charAt(0)}
-                </div>
-              )}
-            </div>
+            <ProductGallery images={product.images} name={product.name} />
           </div>
 
           <div className="lg:py-6">
