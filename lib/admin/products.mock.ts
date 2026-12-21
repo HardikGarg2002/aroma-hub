@@ -2,7 +2,7 @@ import { PRODUCT_IMAGES } from "@/lib/images";
 import { PRODUCTS } from "@/lib/products";
 import { COLLECTION_SEED_NAMES, collectionSeedId, peekCollections } from "./collections.mock";
 import { tagSeedId } from "./tags.mock";
-import type { AdminProduct, AdminProductInput, AdminVariant } from "@/types/admin";
+import type { AdminOrderItem, AdminProduct, AdminProductInput, AdminVariant, StockLevel } from "@/types/admin";
 
 /**
  * Mock product store. Pages and actions only use the functions below, so
@@ -126,6 +126,26 @@ export async function getProduct(id: string): Promise<AdminProduct | null> {
   return products().find((p) => p.id === id) ?? null;
 }
 
+export async function findExistingProductIds(ids: string[]): Promise<Set<string>> {
+  return new Set(products().flatMap((p) => (ids.includes(p.id) ? [p.id] : [])));
+}
+
+export async function listStock(productIds: string[]): Promise<StockLevel[]> {
+  return products()
+    .filter((p) => productIds.includes(p.id))
+    .flatMap((p) => p.variants.map((v) => ({ product_id: p.id, size: v.size, stock_quantity: v.stock_quantity })));
+}
+
+/** Takes a paid order's items off stock, as the trigger in 0009_stock_on_order.sql does. */
+export function deductStock(items: AdminOrderItem[]) {
+  for (const item of items) {
+    const variant = products()
+      .find((p) => p.id === item.product_id)
+      ?.variants.find((v) => v.size === item.size);
+    if (variant) variant.stock_quantity = Math.max(0, variant.stock_quantity - item.quantity);
+  }
+}
+
 export async function isProductCodeTaken(code: string, exceptId?: string) {
   const needle = code.toLowerCase();
   return products().some((p) => p.product_code.toLowerCase() === needle && p.id !== exceptId);
@@ -159,11 +179,11 @@ export async function updateProduct(id: string, input: AdminProductInput): Promi
   return list[i];
 }
 
-export async function setProductActive(id: string, isActive: boolean): Promise<AdminProduct | null> {
+export async function setProductActive(id: string, isActive: boolean): Promise<boolean> {
   const product = products().find((p) => p.id === id);
-  if (!product) return null;
+  if (!product) return false;
   Object.assign(product, { is_active: isActive, updated_at: new Date().toISOString() });
-  return product;
+  return true;
 }
 
 /** Give new variants an id and sort cheapest first, as the DB layer does. */

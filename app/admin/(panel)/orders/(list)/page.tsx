@@ -1,29 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/OrderBadges";
 import { requireAdmin } from "@/lib/admin/auth";
-import { listOrders } from "@/lib/admin/orders";
+import { listOrderStatuses, listOrdersPage } from "@/lib/admin/orders";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
 import { ORDER_STATUSES, type OrderStatus } from "@/types/admin";
 import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Orders" };
 
+const PAGE_SIZE = 50;
+const PAGE_LINK = "rounded-md border border-line px-3 py-1.5 transition-colors hover:border-ink";
+
+function ordersUrl(status: OrderStatus | undefined, page = 1) {
+  const query = new URLSearchParams();
+  if (status) query.set("status", status);
+  if (page > 1) query.set("page", String(page));
+  return query.size ? `/admin/orders?${query}` : "/admin/orders";
+}
+
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   await requireAdmin();
-  const { status: raw } = await searchParams;
+  const { status: raw, page: rawPage } = await searchParams;
   const status = ORDER_STATUSES.find((s) => s === raw) as OrderStatus | undefined;
 
-  const all = await listOrders();
-  const orders = status ? all.filter((o) => o.status === status) : all;
-  const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, all.filter((o) => o.status === s).length]));
+  const page = typeof rawPage === "string" && /^[1-9]\d{0,5}$/.test(rawPage) ? Number(rawPage) : 1;
+
+  const [all, orders] = await Promise.all([listOrderStatuses(), listOrdersPage(page, PAGE_SIZE, status)]);
+  const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, all.filter((o) => o === s).length]));
+  const total = status ? counts[status] : all.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > pages) redirect(ordersUrl(status, pages));
 
   const tabs = [
-    { label: "All", href: "/admin/orders", active: !status, count: all.length },
+    { label: "All", href: ordersUrl(undefined), active: !status, count: all.length },
     ...ORDER_STATUSES.map((s) => ({
       label: s,
-      href: `/admin/orders?status=${s}`,
+      href: ordersUrl(s),
       active: status === s,
       count: counts[s],
     })),
@@ -100,6 +115,26 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           </tbody>
         </table>
       </div>
+
+      {pages > 1 && (
+        <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-4 text-sm">
+          <p className="tabular-nums text-muted">
+            {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+          </p>
+          <div className="flex gap-2">
+            {page > 1 && (
+              <Link href={ordersUrl(status, page - 1)} className={PAGE_LINK}>
+                ← Newer
+              </Link>
+            )}
+            {page < pages && (
+              <Link href={ordersUrl(status, page + 1)} className={PAGE_LINK}>
+                Older →
+              </Link>
+            )}
+          </div>
+        </nav>
+      )}
     </>
   );
 }

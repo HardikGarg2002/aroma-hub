@@ -64,7 +64,7 @@ export function buildFooterColumns({
 }
 
 export const SOCIAL_LINKS = [
-  { label: "Instagram", href: "https://instagram.com" },
+  { label: "Instagram", href: "https://www.instagram.com/aromahub.official" },
   { label: "TikTok", href: "https://tiktok.com" },
   { label: "Pinterest", href: "https://pinterest.com" },
 ] as const;

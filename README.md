@@ -45,7 +45,8 @@ the mode.
    editor. `0001_collections_and_orders.sql` creates `collections` and
    `orders` (the pre-existing `products` table is left untouched);
    `0005_coupons.sql` creates `coupons`; `0008_product_gallery.sql` adds
-   extra images per product. All are safe to re-run.
+   extra images per product; `0009_stock_on_order.sql` takes stock off when a
+   paid order is saved. All are safe to re-run.
 3. Start the app. To go back to sample data at any point, set
    `ADMIN_DATA_SOURCE=mock`.
 

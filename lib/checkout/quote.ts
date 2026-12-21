@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getProductDetail } from "@/lib/catalog";
+import { listStock } from "@/lib/admin/products";
 import { getCouponByCode } from "@/lib/admin/coupons";
 import { evaluateCoupon, normalizeCouponCode } from "@/lib/coupons";
 import { formatMoney } from "@/lib/admin/format";
@@ -34,6 +35,8 @@ export interface Quote {
    * each with a message for the customer. The checkout drops them from the cart.
    */
   unavailable: { product_id: string; size: string; message: string }[];
+  /** Lines asking for more than is left; the checkout lowers them to `available`. */
+  limited: { product_id: string; size: string; available: number; message: string }[];
 }
 
 const MAX_LINES = 50;
@@ -43,15 +46,21 @@ const MAX_QUANTITY = 10;
  * Prices a cart from the database: current prices, active products only,
  * valid sizes, and the coupon re-checked. This — not anything the browser
  * sent — is what PayPal is asked to charge and what the order records.
+ *
+ * Stock is read live, not from the cached catalogue. `checkStock: false` is
+ * only for saving an order that is already paid for: whatever is left now, it
+ * must be recorded as it was charged.
  */
 export async function buildQuote(
   lines: CheckoutLineInput[],
   couponCode: string | null,
   province: string,
+  { checkStock = true }: { checkStock?: boolean } = {},
 ): Promise<Quote> {
   const notices: string[] = [];
   const unavailable: Quote["unavailable"] = [];
-  const items: AdminOrderItem[] = [];
+  const limited: Quote["limited"] = [];
+  let items: AdminOrderItem[] = [];
   const currencies = new Set<string>();
 
   for (const line of (Array.isArray(lines) ? lines : []).slice(0, MAX_LINES)) {
@@ -78,14 +87,6 @@ export async function buildQuote(
       });
       continue;
     }
-    if (!variant.in_stock) {
-      unavailable.push({
-        product_id: String(line.product_id),
-        size: variant.size,
-        message: `${product.name} in ${variant.size} is sold out and was removed from your cart.`,
-      });
-      continue;
-    }
 
     currencies.add(product.currency);
     const existing = items.find((it) => it.product_id === product.id && it.size === line.size);
@@ -102,6 +103,28 @@ export async function buildQuote(
       image_url: product.image_url,
       unit_price: variant.price,
       quantity: Math.min(MAX_QUANTITY, quantity),
+    });
+  }
+
+  if (checkStock && items.length) {
+    const levels = await listStock([...new Set(items.map((it) => it.product_id))]);
+    items = items.flatMap((it) => {
+      const { product_id, size, name } = it;
+      const left = levels.find((l) => l.product_id === product_id && l.size === size)?.stock_quantity ?? 0;
+      if (left <= 0) {
+        unavailable.push({ product_id, size, message: `${name} in ${size} is sold out and was removed from your cart.` });
+        return [];
+      }
+      if (left < it.quantity) {
+        limited.push({
+          product_id,
+          size,
+          available: left,
+          message: `Only ${left} of ${name} in ${size} left, so we updated your cart.`,
+        });
+        return [{ ...it, quantity: left }];
+      }
+      return [it];
     });
   }
 
@@ -142,5 +165,6 @@ export async function buildQuote(
     currency,
     notices,
     unavailable,
+    limited,
   };
 }

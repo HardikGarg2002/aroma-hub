@@ -1,8 +1,13 @@
 import "server-only";
 
-import { listCollections } from "@/lib/admin/collections";
-import { listProducts } from "@/lib/admin/products";
-import { activeTagMap, shopProductWith, type CollectionRef, type ShopProduct } from "@/lib/catalog";
+import {
+  activeTagMap,
+  getActiveProducts,
+  getLiveCollections,
+  shopProductWith,
+  type CollectionRef,
+  type ShopProduct,
+} from "@/lib/catalog";
 
 /**
  * Storefront search over active products and collections. The catalogue is
@@ -36,14 +41,13 @@ export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
   const tokens = [...new Set(q.split(" ").filter(Boolean))].slice(0, 8);
   if (!tokens.length) return { query, products: [], collections: [] };
 
-  const [products, collections, tags] = await Promise.all([listProducts(), listCollections(), activeTagMap()]);
+  const [products, collections, tags] = await Promise.all([getActiveProducts(), getLiveCollections(), activeTagMap()]);
   const live = new Map<string, CollectionRef>(
-    collections.filter((c) => c.is_active).map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]),
+    collections.map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]),
   );
 
   const scored: { product: ShopProduct; score: number }[] = [];
   for (const p of products) {
-    if (!p.is_active) continue;
     const refs = p.collection_ids.flatMap((id) => live.get(id) ?? []);
     const fields = {
       name: normalize(p.name),

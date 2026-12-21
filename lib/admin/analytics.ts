@@ -1,4 +1,4 @@
-import type { AdminOrder, OrderStatus } from "@/types/admin";
+import type { OrderStatus, OrderSummary } from "@/types/admin";
 import { ORDER_STATUSES } from "@/types/admin";
 
 /**
@@ -24,10 +24,20 @@ export const DEFAULT_RANGE: RangeKey = "30d";
 export const isRangeKey = (v: unknown): v is RangeKey => typeof v === "string" && v in RANGES;
 
 /**
+ * How far back computeAnalytics() needs orders for a range: the period plus
+ * the one it's compared with, and a spare day for timezones and clock changes.
+ * ISO-8601; null means every order.
+ */
+export function ordersNeededSince(range: RangeKey, now = new Date()): string | null {
+  const days = RANGES[range].days;
+  return days ? new Date(now.getTime() - (2 * days + 1) * DAY).toISOString() : null;
+}
+
+/**
  * An order counts toward sales unless it was cancelled or refunded. Pending
  * and unpaid orders are included: they're demand, even if not yet collected.
  */
-export const countsAsSale = (o: AdminOrder) => o.status !== "cancelled" && o.payment_status !== "refunded";
+export const countsAsSale = (o: OrderSummary) => o.status !== "cancelled" && o.payment_status !== "refunded";
 
 const dayFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 /** "YYYY-MM-DD" in store time. */
@@ -101,7 +111,7 @@ export interface Analytics {
   totalOrdersInPeriod: number;
 }
 
-function kpis(orders: AdminOrder[]): Kpis {
+function kpis(orders: OrderSummary[]): Kpis {
   const sales = orders.filter(countsAsSale);
   const total = sales.reduce((sum, o) => sum + o.total, 0);
   return {
@@ -114,7 +124,7 @@ function kpis(orders: AdminOrder[]): Kpis {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-export function computeAnalytics(allOrders: AdminOrder[], range: RangeKey, now = new Date()): Analytics {
+export function computeAnalytics(allOrders: OrderSummary[], range: RangeKey, now = new Date()): Analytics {
   const to = dayKey(now);
   const days = RANGES[range].days;
   const earliest = allOrders.reduce<string | null>((min, o) => {
@@ -123,7 +133,7 @@ export function computeAnalytics(allOrders: AdminOrder[], range: RangeKey, now =
   }, null);
   const from = days ? addDays(to, -(days - 1)) : earliest;
 
-  const inPeriod = (o: AdminOrder, a: string | null, b: string) => {
+  const inPeriod = (o: OrderSummary, a: string | null, b: string) => {
     const k = dayKey(o.created_at);
     return (!a || k >= a) && k <= b;
   };

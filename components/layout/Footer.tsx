@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { SOCIAL_LINKS, type FooterColumn } from "@/lib/navigation";
+import { CONTACT } from "@/lib/site";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { RevealText } from "@/components/ui/RevealText";
 
@@ -43,9 +44,19 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
 
         {/* Fine print */}
         <div className="mt-10 flex flex-col gap-6 border-t border-line pt-8 text-[12px] text-muted md:flex-row md:items-center md:justify-between">
-          <p>
-            © <CopyrightYear /> Aromahub. All rights reserved.
-          </p>
+          <div className="space-y-3">
+            <address className="flex flex-wrap gap-x-6 gap-y-3 text-[14px] not-italic text-ink-soft">
+              <a href={`mailto:${CONTACT.email}`} className="transition-colors duration-300 hover:text-accent">
+                {CONTACT.email}
+              </a>
+              <a href={CONTACT.phone.href} className="transition-colors duration-300 hover:text-accent">
+                {CONTACT.phone.label}
+              </a>
+            </address>
+            <p>
+              © <CopyrightYear /> Aromahub. All rights reserved.
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {SOCIAL_LINKS.map((social) => (

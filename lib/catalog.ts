@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import { listCollections } from "@/lib/admin/collections";
-import { getProduct, listProducts } from "@/lib/admin/products";
+import { listProducts } from "@/lib/admin/products";
 import { listTagGroups, listTags } from "@/lib/admin/tags";
 import type { AdminProduct } from "@/types/admin";
 import { CATALOG_TAG } from "@/lib/cache-tags";
@@ -11,8 +11,9 @@ import { CATALOG_TAG } from "@/lib/cache-tags";
  * Storefront reads of the admin-managed catalogue (mock or Supabase, per
  * lib/admin/data-source.ts). Only active collections and products are exposed.
  *
- * The reads that touch the data source are cached with `use cache`, shared
- * across requests and tagged CATALOG_TAG. The catalogue rarely changes, and
+ * The reads that touch the data source are cached with `use cache: remote`,
+ * which on Vercel is shared by every server instance (plain `use cache` lives
+ * in one instance's memory and is lost with it), and tagged CATALOG_TAG. The catalogue rarely changes, and
  * admin saves expire the tag at once, so the lifetime is long: "days" only
  * bounds how stale an edit made directly in the database (outside the admin)
  * can get -- it shows within a day. Everything else here derives from those
@@ -20,7 +21,7 @@ import { CATALOG_TAG } from "@/lib/cache-tags";
  * panel reads lib/admin/* directly and is never cached.
  */
 
-/** Opens a cached catalogue read. Call first thing inside a `use cache` function. */
+/** Opens a cached catalogue read. Call first thing inside a `use cache: remote` function. */
 function catalogCache() {
   cacheLife("days");
   cacheTag(CATALOG_TAG);
@@ -119,7 +120,7 @@ export async function getTagTaxonomy(): Promise<ShopTagGroup[]> {
 }
 
 async function loadTagTaxonomy(): Promise<ShopTagGroup[]> {
-  "use cache";
+  "use cache: remote";
   catalogCache();
 
   const [groups, tags] = await Promise.all([listTagGroups(), listTags()]);
@@ -204,9 +205,17 @@ export interface ProductDetail extends ShopProduct {
   notes: { top: string[]; heart: string[]; base: string[] };
 }
 
+/** Every active product with all its fields: the one product query behind the shop, product pages, search and checkout. */
+export async function getActiveProducts(): Promise<AdminProduct[]> {
+  "use cache: remote";
+  catalogCache();
+
+  return (await listProducts()).filter((p) => p.is_active);
+}
+
 /** Active collections, in admin order. */
-async function getLiveCollections() {
-  "use cache";
+export async function getLiveCollections() {
+  "use cache: remote";
   catalogCache();
 
   return (await listCollections()).filter((c) => c.is_active);
@@ -269,11 +278,11 @@ export function toShopVariants(p: AdminProduct): ShopVariant[] {
 
 /** Every active product, newest first. */
 export async function getShopProducts(): Promise<ShopProduct[]> {
-  "use cache";
+  "use cache: remote";
   catalogCache();
 
-  const [products, live, tags] = await Promise.all([listProducts(), activeCollectionMap(), activeTagMap()]);
-  return products.filter((p) => p.is_active).map((p) => toShopProduct(p, live, tags));
+  const [products, live, tags] = await Promise.all([getActiveProducts(), activeCollectionMap(), activeTagMap()]);
+  return products.map((p) => toShopProduct(p, live, tags));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -286,11 +295,9 @@ export async function getProductDetail(id: string): Promise<ProductDetail | null
 }
 
 async function loadProductDetail(id: string): Promise<ProductDetail | null> {
-  "use cache";
-  catalogCache();
-
-  const [product, live, tags] = await Promise.all([getProduct(id), activeCollectionMap(), activeTagMap()]);
-  if (!product?.is_active) return null;
+  const [products, live, tags] = await Promise.all([getActiveProducts(), activeCollectionMap(), activeTagMap()]);
+  const product = products.find((p) => p.id === id.toLowerCase());
+  if (!product) return null;
 
   return {
     ...toShopProduct(product, live, tags),
