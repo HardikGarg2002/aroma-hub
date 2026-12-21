@@ -10,7 +10,8 @@ interface SectionHeadingProps {
   intro?: string;
   className?: string;
   align?: "left" | "center";
-  as?: "h2" | "h3";
+  /** "h1" when this is the page's title. */
+  as?: "h1" | "h2" | "h3";
   /** Trailing slot, e.g. a "view all" link on the right. */
   action?: React.ReactNode;
 }

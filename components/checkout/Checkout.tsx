@@ -18,7 +18,7 @@ import {
   type CheckoutCustomer,
   type CustomerErrors,
 } from "@/lib/checkout/validation";
-import { useCartStore } from "@/lib/cart/store";
+import { cartKey, useCartStore } from "@/lib/cart/store";
 import { useCartHydrated } from "@/lib/cart/useCartHydration";
 import { BLUR, canOptimize } from "@/lib/images";
 import { formatMoney } from "@/lib/admin/format";
@@ -35,6 +35,9 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
   const items = useCartStore((s) => s.items);
   const coupon = useCartStore((s) => s.coupon);
   const clearCart = useCartStore((s) => s.clear);
+  const removeItem = useCartStore((s) => s.removeItem);
+  /** Why items were taken out of the cart; kept after they're gone so the message stays. */
+  const [removed, setRemoved] = useState<string[]>([]);
 
   const [customer, setCustomer] = useState<CheckoutCustomer>(EMPTY_CUSTOMER);
   const [touched, setTouched] = useState<Partial<Record<keyof CheckoutCustomer, boolean>>>({});
@@ -67,6 +70,12 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
       if (result.ok) {
         setQuote(result.quote);
         setQuoteError(null);
+        const { unavailable } = result.quote;
+        if (unavailable.length) {
+          setRemoved((prev) => [...new Set([...prev, ...unavailable.map((u) => u.message)])]);
+          // Changes `lines`, which re-quotes what's left.
+          for (const u of unavailable) removeItem(cartKey(u.product_id, u.size));
+        }
       } else {
         setQuoteError(result.error);
       }
@@ -75,7 +84,7 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [hydrated, lines, couponCode, customer.province]);
+  }, [hydrated, lines, couponCode, customer.province, removeItem]);
 
   const clientErrors = validateCustomer(customer);
   const errorFor = (field: keyof CheckoutCustomer) =>
@@ -147,7 +156,15 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
     return (
       <div className="mt-16 flex flex-col items-center gap-6 text-center">
         <p className="font-display text-4xl">Your cart is empty</p>
-        <p className="text-muted">Add a fragrance to check out.</p>
+        {removed.length > 0 ? (
+          <ul className="space-y-1 text-[14px] text-accent" role="status">
+            {removed.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted">Add a fragrance to check out.</p>
+        )}
         <Link
           href="/shop"
           className="bg-ink px-8 py-3.5 text-[12px] font-medium uppercase tracking-[0.18em] text-bone hover:opacity-90"
@@ -391,9 +408,10 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
             </dl>
           )}
 
-          {(quote?.notices.length || quoteError) && (
+          {(quote?.notices.length || quoteError || removed.length > 0) && (
             <ul className="mt-4 space-y-1 text-[13px] text-accent" role="status">
               {quoteError && <li>{quoteError}</li>}
+              {removed.map((m) => <li key={m}>{m}</li>)}
               {quote?.notices.map((n) => <li key={n}>{n}</li>)}
             </ul>
           )}

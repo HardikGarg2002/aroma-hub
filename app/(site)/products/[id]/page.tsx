@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getProductDetail, getRelatedProducts, getTagTaxonomy } from "@/lib/catalog";
+import { getProductDetail, getRelatedProducts, getTagTaxonomy, type ProductDetail } from "@/lib/catalog";
 import { getSiteSettings } from "@/lib/settings";
 import { FREE_SHIPPING_FROM } from "@/lib/checkout/pricing";
 import { FadeIn } from "@/components/ui/FadeIn";
@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
+import { DEFAULT_OG_IMAGE, OG_DEFAULTS, SITE_NAME, absoluteUrl } from "@/lib/site";
 
 
 /** Shared by generateMetadata and the page, so the product is fetched once. */
@@ -24,10 +25,12 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
   return {
     title: product.name,
     description,
+    alternates: { canonical: `/products/${product.id}` },
     openGraph: {
+      ...OG_DEFAULTS,
       title: product.name,
       description,
-      images: product.image_url ? [product.image_url] : undefined,
+      images: [product.image_url ?? DEFAULT_OG_IMAGE],
     },
   };
 }
@@ -51,6 +54,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        // Escape "<" so catalogue text can't close the script tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)).replace(/</g, "\\u003c") }}
+      />
       <section className="shell pb-20 pt-32 md:pb-28 md:pt-40">
         <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.18em] text-muted">
           <ol className="flex flex-wrap items-center gap-2">
@@ -176,6 +184,45 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
       )}
     </>
   );
+}
+
+/** schema.org Product + BreadcrumbList, so search results can show price and stock. */
+function productJsonLd(product: ProductDetail) {
+  const url = absoluteUrl(`/products/${product.id}`);
+  const primary = product.collections[0];
+  const crumbs = [
+    { name: "Shop", url: absoluteUrl("/shop") },
+    ...(primary ? [{ name: primary.name, url: absoluteUrl(`/collections/${primary.slug}`) }] : []),
+    { name: product.name, url },
+  ];
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Product",
+        name: product.name,
+        description: product.description ?? undefined,
+        sku: product.product_code,
+        image: product.images.length ? product.images : undefined,
+        url,
+        brand: { "@type": "Brand", name: SITE_NAME },
+        offers: product.variants.map((v) => ({
+          "@type": "Offer",
+          name: v.size,
+          price: v.price.toFixed(2),
+          priceCurrency: product.currency,
+          availability: v.in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          itemCondition: "https://schema.org/NewCondition",
+          url,
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })),
+      },
+    ],
+  };
 }
 
 function Detail({ label, value }: { label: string; value: React.ReactNode }) {

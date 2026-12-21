@@ -1,0 +1,33 @@
+/**
+ * The public origin, for absolute URLs in the sitemap, canonical links and
+ * social cards. Set NEXT_PUBLIC_SITE_URL in production; on Vercel the
+ * production domain is used when it's unset.
+ */
+const configured =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
+
+export const SITE_URL = (configured || "http://localhost:3000").replace(/\/+$/, "");
+
+export const SITE_NAME = "Aromahub";
+
+/** Absolute URL for a site path, e.g. absoluteUrl("/shop"). */
+export const absoluteUrl = (path: string) => `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+
+/**
+ * Open Graph fields every page shares. A page that sets its own `openGraph`
+ * replaces the parent's whole object, so spread these into it.
+ */
+export const OG_DEFAULTS = {
+  siteName: SITE_NAME,
+  type: "website",
+  locale: "en_CA",
+} as const;
+
+/** Social card for pages without an image of their own: the hero bottle, cropped to 1200x630. */
+export const DEFAULT_OG_IMAGE = {
+  url: "https://images.unsplash.com/photo-1733660227163-01bc46e0d7d7?auto=format&fit=crop&w=1200&h=630&q=80",
+  width: 1200,
+  height: 630,
+  alt: "An Aromahub bottle on cream silk",
+};

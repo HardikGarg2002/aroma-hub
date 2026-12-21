@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 
+import { DEFAULT_OG_IMAGE, OG_DEFAULTS, SITE_URL } from "@/lib/site";
 import { RevealScript } from "@/components/providers/RevealScript";
 
 const cormorant = Cormorant_Garamond({
@@ -18,6 +19,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Aromahub — Extrait de Parfum, made in Canada",
     template: "%s · Aromahub",
@@ -26,12 +28,13 @@ export const metadata: Metadata = {
     "Extrait-strength fragrances built around single olfactive families. Explore floral, woody, amber and fresh compositions, shipped across Canada.",
   keywords: ["perfume", "fragrance", "extrait de parfum", "eau de parfum", "Canada"],
   openGraph: {
+    ...OG_DEFAULTS,
     title: "Aromahub — Extrait de Parfum",
     description:
       "Extrait-strength fragrances built around single olfactive families.",
-    type: "website",
-    locale: "en_CA",
+    images: [DEFAULT_OG_IMAGE],
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

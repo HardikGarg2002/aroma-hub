@@ -44,7 +44,7 @@ export function HowItWorks() {
   return (
     <section aria-labelledby="how-it-works" className="border-y border-line bg-bone-deep/60 py-16 md:py-20">
       <div className="shell">
-        <h2 id="how-it-works" className="label">
+        <h2 id="how-it-works" className="label scroll-mt-32">
           How Aromahub works
         </h2>
 

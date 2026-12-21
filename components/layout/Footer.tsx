@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import { FOOTER_COLUMNS, SOCIAL_LINKS } from "@/lib/navigation";
+import { SOCIAL_LINKS, type FooterColumn } from "@/lib/navigation";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { RevealText } from "@/components/ui/RevealText";
 
-export function Footer() {
+export function Footer({ columns }: { columns: FooterColumn[] }) {
   return (
     <footer className="relative overflow-hidden border-t border-line bg-bone-deep">
       <div className="shell pb-10 pt-20 md:pt-28">
         {/* Link columns */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-4 lg:gap-x-10">
-          {FOOTER_COLUMNS.map((column, i) => (
+          {columns.map((column, i) => (
             <FadeIn key={column.title} delay={i * 0.06} y={20}>
               <h3 className="label mb-5 font-sans">{column.title}</h3>
               <ul className="space-y-3">
@@ -18,6 +18,7 @@ export function Footer() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
+                      {...(link.href.startsWith("http") && { target: "_blank", rel: "noreferrer noopener" })}
                       className="group inline-flex text-[14px] text-ink-soft transition-colors duration-300 hover:text-accent"
                     >
                       {link.label}
@@ -58,12 +59,6 @@ export function Footer() {
                 {social.label}
               </a>
             ))}
-            <Link href="/legal/privacy" className="transition-colors hover:text-accent">
-              Privacy
-            </Link>
-            <Link href="/legal/terms" className="transition-colors hover:text-accent">
-              Terms
-            </Link>
           </div>
         </div>
       </div>
