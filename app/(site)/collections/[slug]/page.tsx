@@ -8,6 +8,7 @@ import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
 import { ShopBrowser } from "@/components/shop/ShopBrowser";
+import { DEFAULT_OG_IMAGE, OG_DEFAULTS } from "@/lib/site";
 
 
 /** Shared by generateMetadata and the page, so the collection is fetched once. */
@@ -17,10 +18,18 @@ export async function generateMetadata({ params }: PageProps<"/collections/[slug
   const found = await loadCollection((await params).slug);
   if (!found) return { title: "Collection not found" };
   const { collection } = found;
+  const description = collection.description ?? `Aromahub fragrances in the ${collection.name} collection.`;
   return {
     title: collection.name,
-    description: collection.description ?? `Aromahub fragrances in the ${collection.name} collection.`,
-    openGraph: collection.image_url ? { images: [collection.image_url] } : undefined,
+    description,
+    // Filtered and sorted views of a collection all point at the collection itself.
+    alternates: { canonical: `/collections/${collection.slug}` },
+    openGraph: {
+      ...OG_DEFAULTS,
+      title: collection.name,
+      description,
+      images: [collection.image_url ?? DEFAULT_OG_IMAGE],
+    },
   };
 }
 
@@ -52,6 +61,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
       </nav>
 
       <SectionHeading
+        as="h1"
         label={count}
         title={collection.name}
         intro={collection.description ?? undefined}

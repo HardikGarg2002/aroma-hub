@@ -5,7 +5,7 @@ import { cartKey, useCartStore } from "@/lib/cart/store";
 import { formatMoney } from "@/lib/admin/format";
 import { cn } from "@/lib/cn";
 import { whatsappLink, type SiteSettings } from "@/types/settings";
-import type { CartProductInput } from "@/components/cart/CartControl";
+import { defaultSize, isSizeInStock, type CartProductInput } from "@/components/cart/CartControl";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { Price } from "@/components/product/Price";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
@@ -23,8 +23,9 @@ export function ProductPurchase({
   product: CartProductInput;
   whatsapp?: SiteSettings["whatsapp"] | null;
 }) {
-  const [size, setSize] = useState(product.size_options[0] ?? "");
+  const [size, setSize] = useState(() => defaultSize(product));
   const chosen = product.variants.find((v) => v.size === size);
+  const inStock = chosen?.in_stock ?? false;
   const key = cartKey(product.id, size);
   const quantity = useCartStore((s) => s.items.find((i) => i.key === key)?.quantity ?? 0);
   const addItem = useCartStore((s) => s.addItem);
@@ -44,7 +45,7 @@ export function ProductPurchase({
 
   const add = () => {
     // Price the size the shopper chose, not the product's "from" price.
-    if (!chosen) return;
+    if (!chosen?.in_stock) return;
     addItem({
       product_id: product.id,
       name: product.name,
@@ -80,15 +81,25 @@ export function ProductPurchase({
               className={cn(
                 "min-w-20 border px-4 py-2.5 text-[13px] tracking-wide transition-colors",
                 s === size ? "border-ink bg-ink text-bone" : "border-line hover:border-ink",
+                // Still selectable, so the shopper can see it's sold out and enquire.
+                !isSizeInStock(product, s) && "line-through decoration-1 opacity-60",
               )}
             >
               {s}
+              {!isSizeInStock(product, s) && <span className="sr-only"> (sold out)</span>}
             </button>
           ))}
         </div>
       </fieldset>
 
-      {quantity > 0 ? (
+      {!inStock ? (
+        <p
+          role="status"
+          className="flex h-14 w-full items-center justify-center border border-line text-[12px] font-medium uppercase tracking-[0.18em] text-muted"
+        >
+          {product.size_options.length > 1 ? `${size} is sold out` : "Sold out"}
+        </p>
+      ) : quantity > 0 ? (
         <div className="flex flex-wrap items-stretch gap-3">
           <QuantityStepper
             quantity={quantity}

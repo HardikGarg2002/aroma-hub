@@ -212,8 +212,12 @@ async function getLiveCollections() {
   return (await listCollections()).filter((c) => c.is_active);
 }
 
+/**
+ * Oldest first. A product's first collection is its breadcrumb and "More from"
+ * heading, so the main collections win over edits like "Gifts for Her".
+ */
 async function activeCollectionMap() {
-  const collections = await getLiveCollections();
+  const collections = [...(await getLiveCollections())].sort((a, b) => a.created_at.localeCompare(b.created_at));
   return new Map<string, CollectionRef>(collections.map((c) => [c.id, { id: c.id, name: c.name, slug: c.slug }]));
 }
 
@@ -222,7 +226,7 @@ function toShopProduct(
   live: Map<string, CollectionRef>,
   tags: Map<string, TagRef>,
 ): ShopProduct {
-  return shopProductWith(p, p.collection_ids.flatMap((id) => live.get(id) ?? []), tags);
+  return shopProductWith(p, [...live.values()].filter((c) => p.collection_ids.includes(c.id)), tags);
 }
 
 /** Storefront shape of a product, given its (already filtered) collections and the active tags. */

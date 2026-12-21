@@ -18,6 +18,14 @@ export interface CartProductInput {
   variants: ShopVariant[];
 }
 
+/** Whether this size can be bought right now. */
+export const isSizeInStock = (product: CartProductInput, size: string) =>
+  product.variants.find((v) => v.size === size)?.in_stock ?? false;
+
+/** The size to preselect: the first one in stock, else the first one at all. */
+export const defaultSize = (product: CartProductInput) =>
+  product.size_options.find((s) => isSizeInStock(product, s)) ?? product.size_options[0] ?? "";
+
 /**
  * "Add to cart", which turns into a quantity stepper once that product/size
  * is in the cart.
@@ -36,8 +44,9 @@ export function CartControl({
   variant?: "outline" | "overlay";
   className?: string;
 }) {
-  const [size, setSize] = useState(product.size_options[0] ?? "");
+  const [size, setSize] = useState(() => defaultSize(product));
   const key = cartKey(product.id, size);
+  const inStock = isSizeInStock(product, size);
   const quantity = useCartStore((s) => s.items.find((i) => i.key === key)?.quantity ?? 0);
   const addItem = useCartStore((s) => s.addItem);
   const setQuantity = useCartStore((s) => s.setQuantity);
@@ -48,7 +57,7 @@ export function CartControl({
   const add = () => {
     // Price the size the shopper chose, not the product's "from" price.
     const chosen = product.variants.find((v) => v.size === size);
-    if (!chosen) return;
+    if (!chosen?.in_stock) return;
     addItem({
       product_id: product.id,
       name: product.name,
@@ -75,7 +84,9 @@ export function CartControl({
         )}
       >
         {product.size_options.map((s) => (
-          <option key={s}>{s}</option>
+          <option key={s} value={s}>
+            {isSizeInStock(product, s) ? s : `${s} – sold out`}
+          </option>
         ))}
       </select>
     ) : null;
@@ -94,7 +105,16 @@ export function CartControl({
       )}
     >
       {sizePicker}
-      {quantity > 0 ? (
+      {!inStock ? (
+        <span
+          className={cn(
+            "flex flex-1 items-center justify-center py-2.5 text-[11px] font-medium uppercase tracking-[0.16em]",
+            overlay ? "text-bone/60" : "border border-line text-muted",
+          )}
+        >
+          Sold out
+        </span>
+      ) : quantity > 0 ? (
         <QuantityStepper
           quantity={quantity}
           onChange={(next) => setQuantity(key, next)}

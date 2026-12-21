@@ -11,16 +11,29 @@ async function headingFor(params: Record<string, string | string[] | undefined>)
   const groups = await getTagTaxonomy();
   const filters = parseFilters(params, groups);
   const picked = Object.entries(filters.tags).flatMap(([group, slugs]) =>
-    slugs.map((slug) => groups.find((g) => g.slug === group)?.tags.find((t) => t.slug === slug)),
+    slugs.map((slug) => {
+      const tag = groups.find((g) => g.slug === group)?.tags.find((t) => t.slug === slug);
+      return tag ? { ...tag, groupSlug: group } : undefined;
+    }),
   );
   return picked.length === 1 && picked[0] ? picked[0] : null;
 }
 
 export async function generateMetadata({ searchParams }: PageProps<"/shop">): Promise<Metadata> {
   const tag = await headingFor(await searchParams);
+  // Filtered, sorted and priced views all point search engines at one page;
+  // a single-tag view like /shop?gender=women is its own landing page.
   return tag
-    ? { title: `${tag.name} fragrances`, description: tag.description ?? `Aromahub fragrances: ${tag.name}.` }
-    : { title: "Shop All", description: "Every Aromahub fragrance in one place." };
+    ? {
+        title: `${tag.name} fragrances`,
+        description: tag.description ?? `Aromahub fragrances: ${tag.name}.`,
+        alternates: { canonical: `/shop?${tag.groupSlug}=${encodeURIComponent(tag.slug)}` },
+      }
+    : {
+        title: "Shop All",
+        description: "Every Aromahub fragrance in one place.",
+        alternates: { canonical: "/shop" },
+      };
 }
 
 export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
@@ -33,6 +46,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
   return (
     <section className="shell pb-24 pt-36 md:pb-32 md:pt-44">
       <SectionHeading
+        as="h1"
         label={tag ? "Shop" : "Shop All"}
         title={tag ? tag.name : "Every fragrance"}
         intro={tag?.description ?? `${all.length} ${all.length === 1 ? "composition" : "compositions"}, each in extrait strength.`}

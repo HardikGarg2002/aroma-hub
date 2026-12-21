@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
@@ -11,6 +12,9 @@ import { getBestsellerProducts, getCollectionWithProducts, getTagGroupBySlug } f
 import { getSiteSettings } from "@/lib/settings";
 import type { SiteSettings } from "@/types/settings";
 
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 /**
  * The page is a short path to checkout:

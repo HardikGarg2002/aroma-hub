@@ -27,8 +27,13 @@ export interface Quote {
   tax: number;
   total: number;
   currency: string;
-  /** Things the customer should know: removed items, a coupon that no longer applies… */
+  /** Things the customer should know, e.g. a coupon that no longer applies. */
   notices: string[];
+  /**
+   * Cart lines that can't be bought (product gone, size retired, sold out),
+   * each with a message for the customer. The checkout drops them from the cart.
+   */
+  unavailable: { product_id: string; size: string; message: string }[];
 }
 
 const MAX_LINES = 50;
@@ -45,6 +50,7 @@ export async function buildQuote(
   province: string,
 ): Promise<Quote> {
   const notices: string[] = [];
+  const unavailable: Quote["unavailable"] = [];
   const items: AdminOrderItem[] = [];
   const currencies = new Set<string>();
 
@@ -54,18 +60,30 @@ export async function buildQuote(
 
     const product = await getProductDetail(String(line.product_id));
     if (!product) {
-      notices.push("An item in your cart is no longer available and was removed.");
+      unavailable.push({
+        product_id: String(line.product_id),
+        size: String(line.size),
+        message: "An item in your cart is no longer available and was removed.",
+      });
       continue;
     }
     // Price comes from the chosen size's variant, never the product's "from"
     // price -- otherwise a 100 ml would be charged at the 10 ml price.
     const variant = product.variants.find((v) => v.size === String(line.size));
     if (!variant) {
-      notices.push(`${product.name} is no longer available in ${line.size}.`);
+      unavailable.push({
+        product_id: String(line.product_id),
+        size: String(line.size),
+        message: `${product.name} is no longer available in ${line.size} and was removed from your cart.`,
+      });
       continue;
     }
     if (!variant.in_stock) {
-      notices.push(`${product.name} in ${variant.size} is out of stock.`);
+      unavailable.push({
+        product_id: String(line.product_id),
+        size: variant.size,
+        message: `${product.name} in ${variant.size} is sold out and was removed from your cart.`,
+      });
       continue;
     }
 
@@ -123,5 +141,6 @@ export async function buildQuote(
     total: round2(discounted + shipping + tax),
     currency,
     notices,
+    unavailable,
   };
 }

@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 export const metadata: Metadata = {
   title: "Collections",
   description: "Browse every Aromahub collection.",
+  alternates: { canonical: "/collections" },
 };
 
 export default async function CollectionsPage() {
@@ -18,7 +19,7 @@ export default async function CollectionsPage() {
   return (
     <section className="shell pb-24 pt-36 md:pb-32 md:pt-44">
       <SectionHeading
-        as="h2"
+        as="h1"
         label="Collections"
         title="Browse by collection"
         intro="Curated groups of our fragrances. Open one to filter it by gender, mood or scent family."

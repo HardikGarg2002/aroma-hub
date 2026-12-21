@@ -11,17 +11,30 @@ import { Cursor } from "@/components/ui/Cursor";
 import { LoaderCurtain } from "@/components/ui/LoaderCurtain";
 import { getSiteSettings } from "@/lib/settings";
 import { getTagGroupBySlug } from "@/lib/catalog";
-import { buildNavLinks } from "@/lib/navigation";
+import { buildFooterColumns, buildNavLinks } from "@/lib/navigation";
 import { whatsappLink } from "@/types/settings";
 
 /** Public storefront shell: smooth scroll, custom cursor, header and footer. */
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
-  const [settings, gender] = await Promise.all([getSiteSettings(), getTagGroupBySlug("gender")]);
+  const [settings, gender, mood, occasion, season] = await Promise.all([
+    getSiteSettings(),
+    getTagGroupBySlug("gender"),
+    getTagGroupBySlug("mood"),
+    getTagGroupBySlug("occasion"),
+    getTagGroupBySlug("season"),
+  ]);
   const navLinks = buildNavLinks(gender);
   const { announcement, whatsapp, popup } = settings;
 
   const announcements = announcement.enabled && announcement.messages.length ? announcement.messages : null;
   const chatHref = whatsapp.floating ? whatsappLink(whatsapp, whatsapp.general_message) : null;
+
+  const footerColumns = buildFooterColumns({
+    mood,
+    occasion,
+    season,
+    contactHref: whatsappLink(whatsapp, whatsapp.general_message),
+  });
 
   return (
     <MotionProvider>
@@ -37,7 +50,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
 
         <main className="flex-1">{children}</main>
 
-        <Footer />
+        <Footer columns={footerColumns} />
 
         {/* Both read the pathname, which on routes with dynamic params is only
             known at request time; Suspense lets them stream in after the shell. */}
