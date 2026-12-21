@@ -18,6 +18,8 @@ export function Rule({
     <div
       aria-hidden
       data-reveal
+      // RevealScript may add `is-visible` here before React hydrates.
+      suppressHydrationWarning
       className={cn(
         "reveal-rule h-px w-full bg-line",
         origin === "left" ? "origin-left" : "origin-center",

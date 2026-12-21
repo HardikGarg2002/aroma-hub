@@ -41,6 +41,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en-CA"
+      // Lets Next switch off the CSS smooth scrolling during route changes.
+      data-scroll-behavior="smooth"
       className={`${cormorant.variable} ${inter.variable} antialiased`}
       // RevealScript adds a `js` class here before React hydrates, which
       // React would otherwise report as a server/client attribute mismatch.

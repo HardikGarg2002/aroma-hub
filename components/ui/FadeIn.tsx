@@ -29,6 +29,8 @@ export function FadeIn({
   return (
     <Tag
       data-reveal
+      // RevealScript may add `is-visible` here before React hydrates.
+      suppressHydrationWarning
       className={cn("reveal-rise", className)}
       style={
         {

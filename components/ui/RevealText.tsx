@@ -38,7 +38,12 @@ export function RevealText({
       : children.split(/(\s+)/).filter((part) => part.trim());
 
   return (
-    <Tag data-reveal className={cn(split === "line" && "flex flex-col", className)}>
+    <Tag
+      data-reveal
+      // RevealScript may add `is-visible` here before React hydrates.
+      suppressHydrationWarning
+      className={cn(split === "line" && "flex flex-col", className)}
+    >
       <span className="sr-only">{children.replace(/\n/g, " ")}</span>
 
       {parts.map((part, i) => (
