@@ -169,6 +169,16 @@ const rest = {
         ],
         payment_source: {
           paypal: {
+            // Prefills the card form's billing address (buyer can change it).
+            // Without it PayPal guesses the country from the buyer's location.
+            address: {
+              address_line_1: req.ship_to.line1,
+              ...(req.ship_to.line2 ? { address_line_2: req.ship_to.line2 } : {}),
+              admin_area_2: req.ship_to.city,
+              admin_area_1: req.ship_to.province,
+              postal_code: req.ship_to.postal_code,
+              country_code: req.ship_to.country_code,
+            },
             experience_context: {
               brand_name: "Aromahub",
               // Ship to the address entered on our checkout, not one picked in PayPal.

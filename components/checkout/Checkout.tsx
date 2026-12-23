@@ -121,8 +121,10 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
     return true;
   };
 
+  // Not "paying" yet: for cards PayPal calls this before showing its card form,
+  // and the buyer still has to fill that form in. Disabling the buttons here
+  // would fade the form and make it unclickable.
   const createOrder = async () => {
-    setPaying(true);
     const result = await startPayPalCheckout(request());
     if (result.ok) return result.paypal_order_id;
     setPaying(false);
@@ -150,6 +152,7 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
 
   const payWithTestGateway = async () => {
     if (!validate()) return;
+    setPaying(true);
     const id = await createOrder();
     if (id) await onApprove(id);
   };
@@ -322,7 +325,9 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
               <PayPalButtons
                 clientId={clientId}
                 currency={currency}
-                disabled={paying || quoting || !quote}
+                // Not while re-quoting: that would fade an open card form mid-entry.
+                // Safe, since the server re-prices and checks the amount before capture.
+                disabled={paying || !quote}
                 handlers={{
                   validate,
                   createOrder,
