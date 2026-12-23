@@ -238,6 +238,54 @@ export function ResultCount({ total, className }: { total: number; className?: s
   );
 }
 
+/**
+ * Below lg, keeps the Filters | Sort bar on screen while the grid scrolls:
+ * it pins just under the site header, and to the very top while the header
+ * is retracted (the header publishes --header-offset). It runs edge to edge
+ * so products don't show in the gutters beside it, and gains a soft shadow
+ * once pinned. On lg and up it's a plain block: the sidebar is sticky there.
+ */
+export function StickyFilterBar({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const top = parseFloat(getComputedStyle(el).top) || 0;
+      // Pinned once its box reaches its sticky line (with a pixel of slack).
+      setStuck(window.scrollY > 0 && el.getBoundingClientRect().top <= top + 1);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "sticky top-[var(--header-offset,0px)] z-40 -mx-5 bg-bone px-5 transition-[top,box-shadow] duration-500 ease-out-expo md:-mx-10 md:px-10",
+        stuck && "shadow-[0_10px_24px_-18px_rgb(20_18_15/0.35)]",
+        "lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:shadow-none",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** The product grid's wrapper: dimmed and inert while new results load. */
 export function ResultsRegion({ children }: { children: React.ReactNode }) {
   const { pending } = useShopFilters();
@@ -255,6 +303,9 @@ export function ResultsRegion({ children }: { children: React.ReactNode }) {
 export function SortSelect({ form, value }: { form: string; value: SortValue }) {
   const { pending } = useShopFilters();
   const ref = useRef<HTMLSelectElement>(null);
+  // What the small-screen button shows. Follows the select, so it updates on
+  // tap without waiting for the server.
+  const [shown, setShown] = useState<string>(value);
 
   // React only applies a select's defaultValue on mount, so keep the default
   // in step with the applied sort by hand: form.reset() then restores it.
@@ -263,23 +314,60 @@ export function SortSelect({ form, value }: { form: string; value: SortValue }) 
     if (!select || pending) return;
     for (const option of select.options) option.defaultSelected = option.value === value;
     select.value = value;
+    setShown(value);
   }, [value, pending]);
 
+  const label = (SORTS.find((s) => s.value === shown) ?? SORTS[0]).short;
+
   return (
-    <select
-      ref={ref}
-      name="sort"
-      form={form}
-      defaultValue={value}
-      onChange={(e) => e.currentTarget.form?.requestSubmit()}
-      className="border-b border-ink/30 bg-transparent py-1 pr-1 text-[13px] normal-case tracking-normal focus:border-ink focus:outline-none"
+    <label
+      className={cn(
+        // Small screens: the whole half of the bar is the control. The real
+        // select is stretched over it, invisible, so a tap opens the native picker.
+        "relative flex h-12 min-w-0 items-center justify-center gap-2 px-3 transition-colors active:bg-ink/5 has-[select:focus-visible]:bg-ink/5",
+        // Large screens: a plain "Sort [select]" pair.
+        "lg:h-auto lg:gap-3 lg:px-0 lg:active:bg-transparent lg:has-[select:focus-visible]:bg-transparent",
+      )}
     >
-      {SORTS.map((s) => (
-        <option key={s.value} value={s.value}>
-          {s.label}
-        </option>
-      ))}
-    </select>
+      <span className="hidden shrink-0 text-[12px] uppercase tracking-[0.14em] text-muted lg:inline">Sort</span>
+      <svg viewBox="0 0 24 24" className="size-4 shrink-0 lg:hidden" fill="none" aria-hidden>
+        <path
+          d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span aria-hidden className="truncate text-[13px] lg:hidden">
+        {label}
+      </span>
+      <svg viewBox="0 0 24 24" className="size-3.5 shrink-0 lg:hidden" fill="none" aria-hidden>
+        <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <select
+        ref={ref}
+        name="sort"
+        form={form}
+        aria-label="Sort"
+        defaultValue={value}
+        onChange={(e) => {
+          setShown(e.currentTarget.value);
+          e.currentTarget.form?.requestSubmit();
+        }}
+        className={cn(
+          // 16px stops iOS zooming in when the select takes focus.
+          "absolute inset-0 cursor-pointer appearance-none opacity-0 text-[16px]",
+          "lg:static lg:appearance-auto lg:border-b lg:border-ink/30 lg:bg-transparent lg:py-1 lg:pr-1 lg:text-[13px] lg:opacity-100 lg:focus:border-ink lg:focus:outline-none",
+        )}
+      >
+        {SORTS.map((s) => (
+          <option key={s.value} value={s.value}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

@@ -60,7 +60,7 @@ export function LoaderCurtain() {
     };
 
     const onEnd = (event: AnimationEvent) => {
-      // The wordmark animates too; only the curtain's own end counts.
+      // Only the curtain's own animation counts, not one bubbling up from inside.
       if (event.target !== el) return;
       finish();
     };
@@ -76,10 +76,6 @@ export function LoaderCurtain() {
   }, []);
 
   return (
-    <div ref={ref} aria-hidden data-play="false" className="aroma-curtain">
-      <span className="aroma-curtain-mark font-display text-[clamp(2.5rem,9vw,7rem)] font-light tracking-[0.2em] text-ink uppercase">
-        Aromahub
-      </span>
-    </div>
+    <div ref={ref} aria-hidden data-play="false" className="aroma-curtain" />
   );
 }

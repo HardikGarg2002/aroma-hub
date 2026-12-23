@@ -11,12 +11,13 @@ import type { ShopProduct, ShopTagGroup } from "@/lib/catalog";
  *  - a universal tag (Unisex) matches every selection in its group
  */
 
+/** `short` fits the half-width sort button on phones. */
 export const SORTS = [
-  { value: "featured", label: "Featured" },
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
-  { value: "discount", label: "Biggest discount" },
+  { value: "featured", label: "Featured", short: "Featured" },
+  { value: "newest", label: "Newest", short: "Newest" },
+  { value: "price-asc", label: "Price: low to high", short: "Lowest price" },
+  { value: "price-desc", label: "Price: high to low", short: "Highest price" },
+  { value: "discount", label: "Biggest discount", short: "Discount" },
 ] as const;
 
 export type SortValue = (typeof SORTS)[number]["value"];

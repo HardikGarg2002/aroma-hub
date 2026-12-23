@@ -5,8 +5,10 @@ import { listStock } from "@/lib/admin/products";
 import { getCouponByCode } from "@/lib/admin/coupons";
 import { evaluateCoupon, normalizeCouponCode } from "@/lib/coupons";
 import { formatMoney } from "@/lib/admin/format";
+import { getShippingRules } from "@/lib/shipping";
+import { shippingFor, shipsFree } from "@/lib/shipping/rules";
 import type { AdminOrderItem } from "@/types/admin";
-import { round2, shippingFor, taxRate } from "./pricing";
+import { round2, taxRate } from "./pricing";
 
 /** A problem the customer can see and fix; its message is safe to show. */
 export class CheckoutError extends Error {}
@@ -25,6 +27,10 @@ export interface Quote {
   coupon_code: string | null;
   discount: number;
   shipping: number;
+  /** Subtotal (after discount) from which shipping is free; null if never. */
+  free_shipping_from: number | null;
+  /** No province chosen yet and the order doesn't ship free: shipping is 0 until one is. */
+  shipping_pending: boolean;
   tax: number;
   total: number;
   currency: string;
@@ -145,13 +151,19 @@ export async function buildQuote(
       discount = round2(result.discount);
     } else if (result && result.reason === "minimum") {
       notices.push(`${code} needs a subtotal of ${formatMoney(coupon!.min_cart_value, currency)} and wasn't applied.`);
+    } else if (result && result.reason === "covers-order") {
+      notices.push(`${code} is worth more than this order and wasn't applied.`);
     } else {
       notices.push(`${code} isn't valid and wasn't applied.`);
     }
   }
 
   const discounted = round2(subtotal - discount);
-  const shipping = items.length ? shippingFor(discounted) : 0;
+  const rules = await getShippingRules();
+  // Like tax, shipping depends on the province: until one is chosen it is left
+  // out of the total (unless the order ships free anyway).
+  const shipping_pending = items.length > 0 && !province && !shipsFree(discounted, rules);
+  const shipping = items.length && !shipping_pending ? shippingFor(discounted, province, rules) : 0;
   const tax = round2((discounted + shipping) * taxRate(province));
 
   return {
@@ -160,6 +172,8 @@ export async function buildQuote(
     coupon_code,
     discount,
     shipping,
+    free_shipping_from: rules.free_from > 0 ? rules.free_from : null,
+    shipping_pending,
     tax,
     total: round2(discounted + shipping + tax),
     currency,

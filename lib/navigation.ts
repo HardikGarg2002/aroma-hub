@@ -13,11 +13,26 @@ const tagLinks = (group: TagLinkGroup): NavLink[] =>
   group ? group.tags.map((t) => ({ label: t.name, href: `/shop?${group.slug}=${t.slug}` })) : [];
 
 /**
- * Primary navigation: the Gender tags first (Women, Men, Unisex -- managed
- * under Admin > Tags, group slug "gender"), then the base links.
+ * Primary navigation, from Admin > Tags. Categories lead (Perfumes, Car
+ * Perfumes, Oud & Attar -- group slug "category"), then the base links.
+ *
+ * The desktop header has room for one tag group, so the gender links
+ * (Women, Men, Unisex -- group slug "gender") stay in the mobile menu and the
+ * shop filters. Without a category group the header shows gender instead.
  */
-export function buildNavLinks(gender: TagLinkGroup): NavLink[] {
-  return [...tagLinks(gender), ...BASE_NAV_LINKS];
+export function buildNavLinks({
+  category,
+  gender,
+}: {
+  category: TagLinkGroup;
+  gender: TagLinkGroup;
+}): { desktop: NavLink[]; mobile: NavLink[] } {
+  const categories = tagLinks(category);
+  const genders = tagLinks(gender);
+  return {
+    desktop: [...(categories.length ? categories : genders), ...BASE_NAV_LINKS],
+    mobile: [...categories, ...genders, ...BASE_NAV_LINKS],
+  };
 }
 
 export type FooterColumn = { title: string; links: NavLink[] };
@@ -28,11 +43,13 @@ export type FooterColumn = { title: string; links: NavLink[] };
  * "Contact Us" needs WhatsApp to be set up in Admin > Settings.
  */
 export function buildFooterColumns({
+  category,
   mood,
   occasion,
   season,
   contactHref,
 }: {
+  category: TagLinkGroup;
   mood: TagLinkGroup;
   occasion: TagLinkGroup;
   season: TagLinkGroup;
@@ -43,6 +60,7 @@ export function buildFooterColumns({
       title: "Shop",
       links: [
         { label: "All Fragrances", href: "/shop" },
+        ...tagLinks(category),
         { label: "Bestsellers", href: "/shop?sort=popular" },
         { label: "New Arrivals", href: "/shop?sort=new" },
         { label: "Collections", href: "/collections" },
@@ -65,6 +83,4 @@ export function buildFooterColumns({
 
 export const SOCIAL_LINKS = [
   { label: "Instagram", href: "https://www.instagram.com/aromahub.official" },
-  { label: "TikTok", href: "https://tiktok.com" },
-  { label: "Pinterest", href: "https://pinterest.com" },
 ] as const;

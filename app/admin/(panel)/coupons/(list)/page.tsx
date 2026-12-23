@@ -5,6 +5,7 @@ import { StatusToggle } from "@/components/admin/StatusToggle";
 import { toggleCouponActive } from "@/lib/admin/coupon-actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { listCoupons } from "@/lib/admin/coupons";
+import { describeDiscount } from "@/lib/coupons";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
 
 export const metadata: Metadata = { title: "Coupons" };
@@ -53,7 +54,7 @@ export default async function AdminCouponsPage() {
                   {c.description && <p className="max-w-sm truncate text-xs text-muted">{c.description}</p>}
                 </td>
                 <td className="px-4 py-3 text-right font-medium tabular-nums">
-                  {formatMoney(c.discount_amount, c.currency)} off
+                  {describeDiscount(c)}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums text-ink-soft">
                   {c.min_cart_value > 0 ? formatMoney(c.min_cart_value, c.currency) : <span className="text-muted">No minimum</span>}

@@ -8,7 +8,7 @@ import type { AppliedCoupon } from "./store";
 
 export type CheckCouponResult =
   | { ok: true; coupon: AppliedCoupon }
-  | { ok: false; reason: "empty" | "invalid" | "currency" | "minimum"; error: string };
+  | { ok: false; reason: "empty" | "invalid" | "currency" | "minimum" | "covers-order"; error: string };
 
 /**
  * Public (storefront) coupon lookup. Returns only the terms the cart needs to
@@ -37,6 +37,10 @@ export async function checkCoupon(rawCode: string, subtotal: number, currency: s
     };
   }
 
+  if (!result.ok && result.reason === "covers-order") {
+    return { ok: false, reason: "covers-order", error: `${coupon.code} is worth more than this cart. Add more to use it.` };
+  }
+
   return { ok: true, coupon: toApplied(coupon) };
 }
 
@@ -52,7 +56,9 @@ export async function refreshCoupon(rawCode: string): Promise<AppliedCoupon | nu
 function toApplied(coupon: AdminCoupon): AppliedCoupon {
   return {
     code: coupon.code,
+    discount_type: coupon.discount_type,
     discount_amount: coupon.discount_amount,
+    max_discount: coupon.max_discount,
     min_cart_value: coupon.min_cart_value,
     currency: coupon.currency,
   };

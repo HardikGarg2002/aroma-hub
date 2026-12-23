@@ -1,10 +1,11 @@
-import { FLAT_SHIPPING, FREE_SHIPPING_FROM } from "@/lib/checkout/pricing";
+import { shippingSentence } from "@/lib/shipping/rules";
+import type { ShippingRules } from "@/types/shipping";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { RevealText } from "@/components/ui/RevealText";
 import { FadeIn } from "@/components/ui/FadeIn";
 
 /** Closing band: one clear next step for anyone who scrolled this far. */
-export function ShopCta() {
+export function ShopCta({ shipping }: { shipping: ShippingRules }) {
   return (
     <section className="py-20 md:py-28">
       <div className="shell max-w-3xl text-center">
@@ -14,7 +15,7 @@ export function ShopCta() {
 
         <FadeIn delay={0.12} y={16}>
           <p className="mx-auto mt-6 max-w-md text-[15px] leading-relaxed text-muted">
-            Free shipping across Canada on orders over ${FREE_SHIPPING_FROM}, a flat ${FLAT_SHIPPING} below that.
+            {shippingSentence(shipping)}
           </p>
         </FadeIn>
 

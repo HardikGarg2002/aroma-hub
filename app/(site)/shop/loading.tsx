@@ -12,7 +12,17 @@ export default function ShopLoading() {
       <SectionHeadingSkeleton />
 
       <div className="mt-10 lg:mt-14">
-        <div className="flex items-center justify-between gap-4 border-y border-line py-4">
+        {/* Below lg: the Filters | Sort bar, then the count. lg and up: one row. */}
+        <div className="grid h-12 grid-cols-2 divide-x divide-line border-y border-line lg:hidden">
+          <div className="flex items-center justify-center">
+            <Skeleton className="h-4 w-20" />
+          </div>
+          <div className="flex items-center justify-center">
+            <Skeleton className="h-4 w-24" />
+          </div>
+        </div>
+        <Skeleton className="mt-4 h-3 w-24 lg:hidden" />
+        <div className="hidden items-center justify-between gap-4 border-y border-line py-4 lg:flex">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-4 w-36" />
         </div>

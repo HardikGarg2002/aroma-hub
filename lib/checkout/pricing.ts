@@ -1,14 +1,11 @@
 /**
- * Shipping and tax rules. Pure and client-safe: the checkout page shows
- * estimates with these, and the server re-applies them when it prices the
- * order, so the two can't disagree.
+ * Tax rules and the provinces the store ships to. Pure and client-safe: the
+ * checkout page shows estimates with these, and the server re-applies them
+ * when it prices the order, so the two can't disagree. Shipping rates live in
+ * lib/shipping.
  */
 
 export const STORE_COUNTRY = { code: "CA", name: "Canada" } as const;
-
-/** Matches the storefront announcement bar. */
-export const FREE_SHIPPING_FROM = 95;
-export const FLAT_SHIPPING = 12;
 
 /**
  * Combined sales tax per province/territory (GST/HST + PST/QST), applied to
@@ -39,7 +36,3 @@ export const isProvinceCode = (v: string): v is ProvinceCode => PROVINCES.some((
 export const taxRate = (province: string) => PROVINCES.find((p) => p.code === province)?.tax ?? 0;
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
-
-export function shippingFor(discountedSubtotal: number) {
-  return discountedSubtotal >= FREE_SHIPPING_FROM || discountedSubtotal <= 0 ? 0 : FLAT_SHIPPING;
-}

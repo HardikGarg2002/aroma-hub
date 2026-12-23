@@ -3,13 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getProductDetail, getRelatedProducts, getTagTaxonomy, type ProductDetail } from "@/lib/catalog";
+import { getProductReviews, type PublicReview, type RatingSummary } from "@/lib/reviews";
 import { getSiteSettings } from "@/lib/settings";
-import { FREE_SHIPPING_FROM } from "@/lib/checkout/pricing";
+import { getShippingRules } from "@/lib/shipping";
+import { describeShipping } from "@/lib/shipping/rules";
+import type { ShippingRules } from "@/types/shipping";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductPurchase } from "@/components/product/ProductPurchase";
 import { ShopProductCard } from "@/components/product/ShopProductCard";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
+import { Stars } from "@/components/reviews/Stars";
 import { DEFAULT_OG_IMAGE, OG_DEFAULTS, SITE_NAME, absoluteUrl } from "@/lib/site";
 
 
@@ -39,10 +44,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   const product = await loadProduct((await params).id);
   if (!product) notFound();
 
-  const [related, settings, taxonomy] = await Promise.all([
+  const [related, settings, taxonomy, shipping, { reviews, summary }] = await Promise.all([
     getRelatedProducts(product),
     getSiteSettings(),
     getTagTaxonomy(),
+    getShippingRules(),
+    getProductReviews(product.id),
   ]);
   // One Details row per tag group the product has tags in, e.g. "Mood: Warm & cozy".
   const tagRows = taxonomy
@@ -57,7 +64,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
       <script
         type="application/ld+json"
         // Escape "<" so catalogue text can't close the script tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product, reviews, summary)).replace(/</g, "\\u003c") }}
       />
       <section className="shell pb-20 pt-32 md:pb-28 md:pt-40">
         <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.18em] text-muted">
@@ -95,9 +102,18 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
               <p className="label text-accent">{product.collections.map((c) => c.name).join(" · ")}</p>
             )}
             <h1 className="mt-4 font-display text-[clamp(2.6rem,5.5vw,4.5rem)] leading-[0.98]">{product.name}</h1>
+            {summary && (
+              <a href="#reviews" className="mt-4 inline-flex items-center gap-2 text-[13px] text-muted hover:text-ink">
+                <Stars rating={summary.average} />
+                <span className="tabular-nums">
+                  {summary.average.toFixed(1)} · {summary.count} {summary.count === 1 ? "review" : "reviews"}
+                </span>
+              </a>
+            )}
             {product.inspired_by && (
               <p className="mt-4 text-[15px] text-muted">
-                Inspired by <span className="text-ink">{product.inspired_by}</span>
+                <span>Inspired by :</span>{" "}
+                <span className="text-[19px] text-ink md:text-[21px]">{product.inspired_by}</span>
               </p>
             )}
             <div className="mt-6">
@@ -105,7 +121,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
             </div>
 
             <p className="mt-5 text-[13px] text-muted">
-              Complimentary shipping on orders over ${FREE_SHIPPING_FROM}. Taxes calculated at checkout.
+              {shippingNote(shipping)} Taxes calculated at checkout.
             </p>
 
             {product.description && (
@@ -167,6 +183,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
         </div>
       </section>
 
+      <ProductReviews reviews={reviews} summary={summary} />
+
       {related.length > 0 && (
         <section className="shell border-t border-line pb-24 pt-20 md:pb-32 md:pt-28">
           <SectionHeading
@@ -186,8 +204,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   );
 }
 
-/** schema.org Product + BreadcrumbList, so search results can show price and stock. */
-function productJsonLd(product: ProductDetail) {
+/** schema.org Product + BreadcrumbList, so search results can show price, stock and rating. */
+function productJsonLd(product: ProductDetail, reviews: PublicReview[], summary: RatingSummary | null) {
   const url = absoluteUrl(`/products/${product.id}`);
   const primary = product.collections[0];
   const crumbs = [
@@ -207,6 +225,19 @@ function productJsonLd(product: ProductDetail) {
         image: product.images.length ? product.images : undefined,
         url,
         brand: { "@type": "Brand", name: SITE_NAME },
+        aggregateRating: summary
+          ? { "@type": "AggregateRating", ratingValue: summary.average, reviewCount: summary.count, bestRating: 5, worstRating: 1 }
+          : undefined,
+        review: reviews.length
+          ? reviews.slice(0, 10).map((r) => ({
+              "@type": "Review",
+              reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+              author: { "@type": "Person", name: r.author_name },
+              datePublished: r.created_at.slice(0, 10),
+              name: r.title ?? undefined,
+              reviewBody: r.body,
+            }))
+          : undefined,
         offers: product.variants.map((v) => ({
           "@type": "Offer",
           name: v.size,
@@ -245,4 +276,9 @@ function NoteTier({ label, hint, notes }: { label: string; hint: string; notes: 
       <dd className="mt-3 text-[14px] leading-relaxed text-ink-soft">{notes.join(" · ")}</dd>
     </div>
   );
+}
+
+function shippingNote(rules: ShippingRules) {
+  const { freeFrom } = describeShipping(rules);
+  return freeFrom ? `Complimentary shipping on orders over ${freeFrom}.` : "Shipping calculated at checkout.";
 }

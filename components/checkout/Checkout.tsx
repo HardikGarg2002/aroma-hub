@@ -11,7 +11,7 @@ import {
   type CheckoutRequest,
 } from "@/lib/checkout/actions";
 import type { Quote } from "@/lib/checkout/quote";
-import { FREE_SHIPPING_FROM, PROVINCES, STORE_COUNTRY } from "@/lib/checkout/pricing";
+import { PROVINCES, STORE_COUNTRY } from "@/lib/checkout/pricing";
 import {
   EMPTY_CUSTOMER,
   validateCustomer,
@@ -400,8 +400,20 @@ export function Checkout({ mode, clientId }: { mode: PayPalMode; clientId: strin
               )}
               <Row
                 label="Shipping"
-                value={quote.shipping === 0 ? "Free" : money(quote.shipping)}
-                hint={quote.shipping > 0 ? `Free over ${money(FREE_SHIPPING_FROM)}` : undefined}
+                value={
+                  quote.shipping_pending ? (
+                    <span className="text-muted">Select province</span>
+                  ) : quote.shipping === 0 ? (
+                    "Free"
+                  ) : (
+                    money(quote.shipping)
+                  )
+                }
+                hint={
+                  quote.free_shipping_from && (quote.shipping_pending || quote.shipping > 0)
+                    ? `Free over ${money(quote.free_shipping_from)}`
+                    : undefined
+                }
               />
               <Row label="Tax" value={customer.province ? money(quote.tax) : <span className="text-muted">Select province</span>} />
               <div className="flex items-baseline justify-between border-t border-line pt-3">

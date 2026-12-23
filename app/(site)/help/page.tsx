@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FLAT_SHIPPING, FREE_SHIPPING_FROM, STORE_COUNTRY } from "@/lib/checkout/pricing";
+import { STORE_COUNTRY } from "@/lib/checkout/pricing";
 import { getSiteSettings } from "@/lib/settings";
+import { getShippingRules } from "@/lib/shipping";
+import { describeShipping } from "@/lib/shipping/rules";
 import { whatsappLink } from "@/types/settings";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
@@ -15,11 +17,12 @@ const LINK = "underline underline-offset-4 transition-colors hover:text-accent";
 
 /**
  * Answers limited to what the shop actually does: shipping figures come from
- * the constants checkout prices with, and contact follows Admin > Settings.
+ * the rates checkout charges (Admin > Shipping), and contact follows Admin > Storefront.
  * There is no returns policy here because none has been decided yet.
  */
 export default async function HelpPage() {
-  const { whatsapp } = await getSiteSettings();
+  const [{ whatsapp }, shipping] = await Promise.all([getSiteSettings(), getShippingRules()]);
+  const ship = describeShipping(shipping);
   const contactHref = whatsappLink(whatsapp, whatsapp.general_message);
 
   const topics: { id: string; title: string; items: { q: string; a: React.ReactNode }[] }[] = [
@@ -59,7 +62,9 @@ export default async function HelpPage() {
         { q: "Where do you ship?", a: `We ship within ${STORE_COUNTRY.name}, to every province and territory.` },
         {
           q: "How much is shipping?",
-          a: `Shipping is free on orders over $${FREE_SHIPPING_FROM} and a flat $${FLAT_SHIPPING} below that. The $${FREE_SHIPPING_FROM} is counted after discounts and before tax.`,
+          a: ship.freeFrom
+            ? `Shipping is free on orders over ${ship.freeFrom}. Below that it is ${ship.rates}. The ${ship.freeFrom} is counted after discounts and before tax.`
+            : `Shipping is ${ship.rates}.`,
         },
       ],
     },

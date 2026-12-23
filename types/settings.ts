@@ -70,7 +70,8 @@ export const SETTINGS_DEFAULTS: SiteSettings = {
   announcement: {
     enabled: true,
     messages: [
-      "Complimentary shipping on orders over $95",
+      // {free_shipping} is filled from Admin > Shipping (lib/shipping/rules.ts).
+      "Complimentary shipping on orders over {free_shipping}",
       "Four 2 ml samples free with every order",
       "New — Golden Hour, now in 50 ml",
     ],

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { FLAT_SHIPPING, FREE_SHIPPING_FROM } from "@/lib/checkout/pricing";
+import { shippingSentence } from "@/lib/shipping/rules";
+import type { ShippingRules } from "@/types/shipping";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { OpenSearchButton } from "@/components/search/OpenSearchButton";
 
@@ -11,9 +12,9 @@ const ACTION_RULE =
 /**
  * The concept in three steps, straight after the hero: what the house makes,
  * why it is worth it, and what buying involves. Shipping figures come from the
- * same constants checkout prices with, so the promise here cannot drift.
+ * same settings checkout prices with, so the promise here cannot drift.
  */
-export function HowItWorks() {
+export function HowItWorks({ shipping }: { shipping: ShippingRules }) {
   const steps = [
     {
       title: "Start from a scent you love",
@@ -27,7 +28,7 @@ export function HowItWorks() {
     },
     {
       title: "Wear it at extrait strength",
-      body: "30% perfume concentration: deeper and longer-lasting than a typical eau de parfum. Poured in small batches, priced without the boutique markup.",
+      body: "60% perfume concentration: deeper and longer-lasting than a typical eau de parfum. Poured in small batches, priced without the boutique markup.",
       action: (
         <Link href="/shop" className={ACTION}>
           Shop all fragrances
@@ -37,7 +38,7 @@ export function HowItWorks() {
     },
     {
       title: "Delivered to your door",
-      body: `Free shipping across Canada on orders over $${FREE_SHIPPING_FROM}, a flat $${FLAT_SHIPPING} below that. Secure checkout with PayPal.`,
+      body: `${shippingSentence(shipping)} Secure checkout with PayPal.`,
     },
   ];
 

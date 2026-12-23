@@ -7,6 +7,13 @@ import type { AdminTagGroup } from "@/types/admin";
 import { cn } from "@/lib/cn";
 import { Field, Section, input } from "./form";
 
+/** Group slugs the storefront looks up by name, and what breaks if they change. */
+const SLUG_USES: Record<string, string> = {
+  category: "header links",
+  gender: "mobile menu links",
+  mood: "homepage mood tiles",
+};
+
 function toValues(g: AdminTagGroup | null): TagGroupFormValues {
   return {
     name: g?.name ?? "",
@@ -43,9 +50,7 @@ export function TagGroupForm({ group }: { group: AdminTagGroup | null }) {
         {group && (
           <p className="text-xs text-muted">
             Changing the slug breaks existing links like <span className="font-mono">/shop?{group.slug}=…</span>
-            {group.slug === "gender" || group.slug === "mood"
-              ? `, and the ${group.slug === "gender" ? "header links" : "homepage mood tiles"} look for the slug “${group.slug}”.`
-              : "."}
+            {group.slug in SLUG_USES ? `, and the ${SLUG_USES[group.slug]} look for the slug “${group.slug}”.` : "."}
           </p>
         )}
 

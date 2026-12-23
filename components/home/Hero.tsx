@@ -48,7 +48,7 @@ export function Hero() {
               className="label rise block"
               style={{ "--d": "0.15s" } as React.CSSProperties}
             >
-              Extrait de Parfum · 30% concentration
+              Extrait de Parfum · High concentration
             </span>
 
             <h1 className="mt-7 font-display text-[clamp(3rem,10vw,7.5rem)] font-light leading-[0.92] tracking-[-0.03em]">

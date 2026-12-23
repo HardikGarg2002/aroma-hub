@@ -59,7 +59,11 @@ export function SettingsForm({ settings, collections }: Props) {
 
         <Section title="Announcement bar">
           <Toggle name="announcement.enabled" label="Enabled" hint="Thin bar above the header" defaultChecked={values.announcement.enabled} />
-          <Field label="Messages" hint="One per line, they rotate" error={errors["announcement.messages"]}>
+          <Field
+            label="Messages"
+            hint="One per line, they rotate. Write {free_shipping} for the free-shipping amount from Admin → Shipping, so it stays in step."
+            error={errors["announcement.messages"]}
+          >
             <textarea
               name="announcement.messages"
               rows={4}

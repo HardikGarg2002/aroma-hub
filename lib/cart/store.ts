@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import type { CouponDiscountType } from "@/types/admin";
 
 export interface CartItem {
   /** `${product_id}::${size}` — the same product in two sizes is two lines. */
@@ -25,7 +26,11 @@ export type AddToCartInput = Omit<CartItem, "key" | "quantity">;
  */
 export interface AppliedCoupon {
   code: string;
+  /** Missing on carts saved before percentage coupons; read as "amount". */
+  discount_type?: CouponDiscountType;
   discount_amount: number;
+  /** Cap on a percentage discount; null/missing = no cap. */
+  max_discount?: number | null;
   min_cart_value: number;
   currency: string;
 }
