@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import { SOCIAL_LINKS, type FooterColumn } from "@/lib/navigation";
 import { CONTACT } from "@/lib/site";
 import { FadeIn } from "@/components/ui/FadeIn";
-import { RevealText } from "@/components/ui/RevealText";
+import { InstagramIcon } from "@/components/ui/InstagramIcon";
 
 export function Footer({ columns }: { columns: FooterColumn[] }) {
   return (
@@ -31,19 +31,8 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
           ))}
         </div>
 
-        {/* Oversized wordmark */}
-        <div className="mt-24 border-t border-line pt-10">
-          <RevealText
-            as="div"
-            stagger={0.04}
-            className="select-none font-display text-[clamp(3rem,14vw,13rem)] uppercase font-light leading-[0.85] tracking-[0.02em] text-ink"
-          >
-            Aromahub
-          </RevealText>
-        </div>
-
         {/* Fine print */}
-        <div className="mt-10 flex flex-col gap-6 border-t border-line pt-8 text-[12px] text-muted md:flex-row md:items-center md:justify-between">
+        <div className="mt-20 flex flex-col gap-6 border-t border-line pt-8 text-[12px] text-muted md:flex-row md:items-center md:justify-between">
           <div className="space-y-3">
             <address className="flex flex-wrap gap-x-6 gap-y-3 text-[14px] not-italic text-ink-soft">
               <a href={`mailto:${CONTACT.email}`} className="transition-colors duration-300 hover:text-accent">
@@ -58,16 +47,17 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex items-center gap-4">
             {SOCIAL_LINKS.map((social) => (
               <a
                 key={social.href}
                 href={social.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="uppercase tracking-[0.16em] transition-colors duration-300 hover:text-accent"
+                aria-label={`Aromahub on ${social.label}`}
+                className="-m-1 rounded-[30%] p-1 transition-transform duration-300 hover:scale-110"
               >
-                {social.label}
+                <InstagramIcon className="h-9 w-9" />
               </a>
             ))}
           </div>

@@ -5,13 +5,15 @@ import type { AdminTag, AdminTagGroup, AdminTagGroupInput, AdminTagInput } from 
  * reloads, resets on server restart. Seeds match 0007_tags.sql.
  */
 
-type GroupSeed = [slug: string, name: string, selection: AdminTagGroup["selection"]];
+type GroupSeed = [slug: string, name: string, selection: AdminTagGroup["selection"], sortOrder?: number];
 type TagSeed = [group: string, slug: string, name: string, universal?: boolean];
 
 const GROUP_SEEDS: GroupSeed[] = [
   ["gender", "Gender", "single"],
   ["mood", "Mood", "multi"],
   ["family", "Family", "multi"],
+  // Appended so the other seed ids stay put; sorts first like 0014_product_categories.sql.
+  ["category", "Category", "single", 5],
 ];
 
 const TAG_SEEDS: TagSeed[] = [
@@ -28,6 +30,9 @@ const TAG_SEEDS: TagSeed[] = [
   ["family", "woody", "Woody"],
   ["family", "amber", "Amber"],
   ["family", "fresh", "Fresh"],
+  ["category", "perfumes", "Perfumes"],
+  ["category", "car-perfumes", "Car Perfumes"],
+  ["category", "oud-attar", "Oud & Attar"],
 ];
 
 export const groupSeedId = (slug: string) =>
@@ -40,13 +45,13 @@ export const tagSeedId = (group: string, slug: string) =>
 const SEED_TIME = "2026-05-20T10:00:00.000Z";
 
 function seed() {
-  const groups: AdminTagGroup[] = GROUP_SEEDS.map(([slug, name, selection], i) => ({
+  const groups: AdminTagGroup[] = GROUP_SEEDS.map(([slug, name, selection, sortOrder], i) => ({
     id: groupSeedId(slug),
     name,
     slug,
     selection,
     show_in_filters: true,
-    sort_order: (i + 1) * 10,
+    sort_order: sortOrder ?? (i + 1) * 10,
     created_at: SEED_TIME,
     updated_at: SEED_TIME,
   }));

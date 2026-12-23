@@ -7,6 +7,7 @@ import type {
   AdminOrder,
   AdminOrderItem,
   AdminProduct,
+  AdminReview,
   AdminVariant,
   OrderStatus,
   PaymentStatus,
@@ -56,13 +57,25 @@ interface SiteSettingsRow {
   updated_at: string;
 }
 
+interface ShippingSettingsRow {
+  id: number;
+  local_province: string;
+  /** numeric columns come back as strings. */
+  local_rate: number | string;
+  standard_rate: number | string;
+  free_from: number | string;
+  updated_at: string;
+}
+
 interface ProductCollectionRow {
   product_id: string;
   collection_id: string;
   created_at: string;
 }
 
-type CouponRow = NumericRead<AdminCoupon, "discount_amount" | "min_cart_value">;
+type CouponRow = NumericRead<Omit<AdminCoupon, "max_discount">, "discount_amount" | "min_cart_value"> & {
+  max_discount: number | string | null;
+};
 type OrderRow = NumericRead<
   Omit<AdminOrder, "items" | "shipping_address" | "status" | "payment_status">,
   "subtotal" | "shipping" | "tax" | "discount" | "total"
@@ -103,6 +116,15 @@ export interface Database {
       site_settings: Table<
         SiteSettingsRow & Record<string, unknown>,
         Pick<SiteSettingsRow, "data"> & { id?: number; updated_at?: string }
+      >;
+      shipping_settings: Table<
+        ShippingSettingsRow & Record<string, unknown>,
+        Omit<ShippingSettingsRow, "id" | "updated_at" | "local_rate" | "standard_rate" | "free_from"> &
+          Record<"local_rate" | "standard_rate" | "free_from", number> & { id?: number; updated_at?: string }
+      >;
+      reviews: Table<
+        AdminReview & Record<string, unknown>,
+        Omit<AdminReview, Generated | "status"> & { status?: AdminReview["status"] }
       >;
       // order_number has a database default (see 0004_checkout.sql).
       orders: Table<

@@ -37,7 +37,8 @@ const WEIGHTS = { name: 10, inspired_by: 6, collections: 4, tags: 4, code: 4, no
 
 export async function searchCatalog(rawQuery: string): Promise<SearchResults> {
   const query = String(rawQuery ?? "").slice(0, MAX_QUERY_LENGTH).trim();
-  const q = normalize(query);
+  // "inspired by aventus" means "aventus": the phrase itself is in no product field.
+  const q = normalize(query).replace(/^inspired( by)?( |$)/, "").trim();
   const tokens = [...new Set(q.split(" ").filter(Boolean))].slice(0, 8);
   if (!tokens.length) return { query, products: [], collections: [] };
 

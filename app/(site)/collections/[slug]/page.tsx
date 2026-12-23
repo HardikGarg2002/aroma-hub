@@ -65,6 +65,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
         label={count}
         title={collection.name}
         intro={collection.description ?? undefined}
+        rule={false}
       />
 
       <ShopBrowser

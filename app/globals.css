@@ -213,15 +213,9 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   background-color: var(--color-bone);
   animation: aroma-curtain 1.15s var(--ease-in-out-expo) forwards;
-}
-
-.aroma-curtain[data-play="true"] .aroma-curtain-mark {
-  animation: aroma-curtain-mark 1.15s var(--ease-in-out-expo) forwards;
 }
 
 @keyframes aroma-curtain {
@@ -231,23 +225,6 @@
   }
   100% {
     transform: translateY(-100%);
-  }
-}
-
-@keyframes aroma-curtain-mark {
-  0% {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  30%,
-  56% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  82%,
-  100% {
-    opacity: 0;
-    transform: translateY(-16px);
   }
 }
 

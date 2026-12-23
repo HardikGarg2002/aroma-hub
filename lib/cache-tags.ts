@@ -10,3 +10,9 @@ export const CATALOG_TAG = "catalog";
 
 /** Storefront settings (lib/settings.ts). */
 export const SETTINGS_TAG = "settings";
+
+/** Approved product reviews (lib/reviews). */
+export const REVIEWS_TAG = "reviews";
+
+/** Shipping rules (lib/shipping). */
+export const SHIPPING_TAG = "shipping";

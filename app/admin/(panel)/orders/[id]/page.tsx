@@ -5,11 +5,15 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { OrderStatusBadge, PaymentStatusBadge } from "@/components/admin/OrderBadges";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
 import { ProductThumb } from "@/components/admin/ProductThumb";
+import { ReviewRequest } from "@/components/admin/ReviewRequest";
 import { Section } from "@/components/admin/form";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getOrder } from "@/lib/admin/orders";
 import { findExistingProductIds } from "@/lib/admin/products";
+import { listReviewsForOrder } from "@/lib/admin/reviews";
 import { formatDateTime, formatMoney } from "@/lib/admin/format";
+import { canReview, reviewLinkFor } from "@/lib/reviews/link";
+import type { AdminOrder } from "@/types/admin";
 
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[id]">): Promise<Metadata> {
   const order = await getOrder((await params).id);
@@ -109,6 +113,10 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
             />
           </Section>
 
+          <Section title="Review request">
+            <OrderReviewRequest order={order} existing={existing} />
+          </Section>
+
           <Section title="Payment">
             <dl className="space-y-1 text-sm">
               <div className="flex justify-between gap-3">
@@ -156,6 +164,51 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
         </div>
       </div>
     </>
+  );
+}
+
+/** The order's review link once it's paid and shipped; until then, when it will appear. */
+async function OrderReviewRequest({ order, existing }: { order: AdminOrder; existing: Set<string> }) {
+  if (!canReview(order)) {
+    return (
+      <p className="text-sm text-muted">
+        {order.status === "cancelled" || order.payment_status === "refunded"
+          ? "Cancelled and refunded orders can't be reviewed."
+          : "A review link appears here once the order is paid and marked shipped or delivered."}
+      </p>
+    );
+  }
+
+  // Only products that still exist can be reviewed (see lib/reviews/order.ts).
+  const reviewable = new Set(order.items.map((it) => it.product_id).filter((id) => existing.has(id)));
+  if (!reviewable.size) return <p className="text-sm text-muted">None of these products are in the catalogue anymore.</p>;
+
+  let reviewed: number;
+  try {
+    reviewed = (await listReviewsForOrder(order.id)).filter((r) => reviewable.has(r.product_id)).length;
+  } catch (error) {
+    console.error("[admin] reviews unavailable:", error);
+    return (
+      <p className="text-sm text-muted">
+        Run <code className="font-mono text-xs">0013_reviews.sql</code> in Supabase to turn on reviews.
+      </p>
+    );
+  }
+
+  const { url, expiresAt } = await reviewLinkFor(order.id);
+  // Expires at a UTC midnight, so the last whole day it works is the one before.
+  const expires = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeZone: "UTC" }).format(expiresAt - 1);
+
+  return (
+    <ReviewRequest
+      url={url}
+      expires={expires}
+      customerName={order.customer_name}
+      customerEmail={order.customer_email}
+      orderNumber={order.order_number}
+      reviewed={reviewed}
+      total={reviewable.size}
+    />
   );
 }
 

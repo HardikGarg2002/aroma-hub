@@ -11,7 +11,7 @@ import type { Database } from "@/types/database";
 
 const TABLE = "coupons";
 const COLUMNS =
-  "id, code, description, discount_amount, min_cart_value, currency, is_active, created_at, updated_at" as const;
+  "id, code, description, discount_type, discount_amount, max_discount, min_cart_value, currency, is_active, created_at, updated_at" as const;
 
 /** postgres `numeric` arrives as a string over PostgREST; AdminCoupon wants numbers. */
 type Row = Database["public"]["Tables"]["coupons"]["Row"];
@@ -20,6 +20,7 @@ function toCoupon(row: Row): AdminCoupon {
   return {
     ...row,
     discount_amount: Number(row.discount_amount),
+    max_discount: row.max_discount === null ? null : Number(row.max_discount),
     min_cart_value: Number(row.min_cart_value),
   };
 }

@@ -184,7 +184,9 @@ export function CartSheet() {
                     <p className="text-[12px] text-accent">
                       {couponResult.reason === "minimum"
                         ? `Add ${formatMoney(couponResult.shortfall ?? 0, currency)} more to use ${coupon.code}.`
-                        : `${coupon.code} can't be used with the items in your cart.`}
+                        : couponResult.reason === "covers-order"
+                          ? `${coupon.code} is worth more than this cart. Add more to use it.`
+                          : `${coupon.code} can't be used with the items in your cart.`}
                     </p>
                   )}
                   <p className="text-[12px] text-muted sm:text-[13px]">Shipping and taxes are calculated at checkout.</p>

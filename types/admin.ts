@@ -31,6 +31,15 @@ export type OrderSummary = Pick<
   | "created_at"
 >;
 
+/** The parts of an order the taxes page uses: the amounts and where it shipped. */
+export type OrderTaxRecord = Pick<
+  AdminOrder,
+  "id" | "status" | "payment_status" | "subtotal" | "discount" | "shipping" | "tax" | "currency" | "created_at"
+> & {
+  /** Province code from the shipping address, e.g. "ON". */
+  province: string;
+};
+
 /** Units left of one size of a product. */
 export interface StockLevel {
   product_id: string;
@@ -216,9 +225,45 @@ export interface AdminOrder {
 /** What checkout hands the order store; ids, number and timestamps are generated. */
 export type NewOrder = Omit<AdminOrder, "id" | "order_number" | "created_at" | "updated_at">;
 
+export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
 /**
- * Flat-amount discount code. Applies once per order when the cart subtotal
- * (before shipping and tax) is at least `min_cart_value`.
+ * A verified-buyer product review. Written through the signed review link for
+ * one order (lib/reviews/link.ts), at most one per product per order, and
+ * shown on the storefront only once approved.
+ */
+export interface AdminReview {
+  id: string;
+  product_id: string;
+  /** Snapshot of the product's name when reviewed. */
+  product_name: string;
+  /** The order that makes this a verified purchase. Never shown publicly. */
+  order_id: string;
+  /** 1 to 5. */
+  rating: number;
+  title: string | null;
+  body: string;
+  /** As the customer chose to sign it, e.g. "Priya M.". */
+  author_name: string;
+  /** Optional, e.g. "Vancouver". */
+  author_location: string | null;
+  status: ReviewStatus;
+  /** ISO-8601 */
+  created_at: string;
+  /** ISO-8601 */
+  updated_at: string;
+}
+
+/** What the review form hands the store; id, status and timestamps are set there. */
+export type NewReview = Omit<AdminReview, "id" | "status" | "created_at" | "updated_at">;
+
+/** How a coupon's `discount_amount` is read. */
+export type CouponDiscountType = "amount" | "percent";
+
+/**
+ * Discount code: a flat amount or a percentage off. Applies once per order
+ * when the cart subtotal (before shipping and tax) is at least `min_cart_value`.
  */
 export interface AdminCoupon {
   id: string;
@@ -226,8 +271,14 @@ export interface AdminCoupon {
   code: string;
   /** Internal note, e.g. which campaign it's for. */
   description: string | null;
-  /** Amount taken off the subtotal, in `currency`. */
+  discount_type: CouponDiscountType;
+  /**
+   * "amount": sum taken off the subtotal, in `currency`.
+   * "percent": percentage of the subtotal taken off (0 < value <= 100).
+   */
   discount_amount: number;
+  /** Most a "percent" coupon can take off, in `currency`; null = no cap. Always null for "amount". */
+  max_discount: number | null;
   /** Subtotal required before the coupon applies; 0 means no minimum. */
   min_cart_value: number;
   currency: string;

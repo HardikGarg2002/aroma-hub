@@ -5,6 +5,7 @@ import { applyFilters, parseFilters } from "@/lib/shop-filters";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ShopCta } from "@/components/home/ShopCta";
+import { getShippingRules } from "@/lib/shipping";
 
 export const metadata: Metadata = {
   title: "Find your scent",
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
  * tags with no active products are left out.
  */
 export default async function FindYourScentPage() {
-  const [products, groups] = await Promise.all([getShopProducts(), getTagTaxonomy()]);
+  const [products, groups, shipping] = await Promise.all([getShopProducts(), getTagTaxonomy(), getShippingRules()]);
   const { facets } = applyFilters(products, groups, parseFilters({}, groups));
 
   const sections = facets
@@ -81,7 +82,7 @@ export default async function FindYourScentPage() {
         </div>
       </section>
 
-      <ShopCta />
+      <ShopCta shipping={shipping} />
     </>
   );
 }

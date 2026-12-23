@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
 import { cn } from "@/lib/cn";
+import { Logo } from "@/components/ui/Logo";
 import { EASE_OUT } from "@/lib/motion";
 import { useScrollDirection } from "@/hooks/useScrollDirection";
 import { MobileMenu } from "@/components/layout/MobileMenu";
@@ -50,9 +51,31 @@ export function Header({
   // Stay put while the mobile menu is open, otherwise it retracts underneath it.
   const hidden = direction === "down" && isScrolled && !menuOpen && !searchOpen;
 
+  // Publish how much of the viewport top the header covers (0 while it's
+  // retracted) as --header-offset, so sticky bars below it, like the shop's
+  // Filters | Sort bar, can sit just under it and follow it in and out.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const root = document.documentElement;
+    // Rounded down so a sub-pixel header height never leaves a sliver of page
+    // showing between the header and the bar.
+    const publish = () =>
+      root.style.setProperty(
+        "--header-offset",
+        hidden ? "0px" : `${Math.floor(header.getBoundingClientRect().height)}px`,
+      );
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, [hidden]);
+
   return (
     <>
       <m.header
+        ref={headerRef}
         className={cn(
           "fixed inset-x-0 top-0 z-[80] transition-colors duration-500",
           isScrolled && !menuOpen
@@ -88,12 +111,16 @@ export function Header({
           </div>
 
           {/* Centre: wordmark */}
-          <Link
-            href="/"
-            className="shrink-0 px-4 font-display uppercase leading-none tracking-[0.18em] transition-all duration-500"
-            style={{ fontSize: isAtTop ? "clamp(1.15rem, 2.6vw, 1.85rem)" : "1.2rem" }}
-          >
-            Aromahub
+          <Link href="/" aria-label="Aromahub, home" className="shrink-0 px-4">
+            <Logo
+              variant="stacked"
+              preload
+              decorative
+              className={cn(
+                "transition-[height] duration-500",
+                isAtTop ? "h-16 md:h-[5.25rem]" : "h-13 md:h-15",
+              )}
+            />
           </Link>
 
           {/* Right: utilities */}

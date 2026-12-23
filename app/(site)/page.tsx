@@ -10,6 +10,7 @@ import { Testimonials } from "@/components/home/Testimonials";
 import { ShopCta } from "@/components/home/ShopCta";
 import { getBestsellerProducts, getCollectionWithProducts, getTagGroupBySlug } from "@/lib/catalog";
 import { getSiteSettings } from "@/lib/settings";
+import { getShippingRules } from "@/lib/shipping";
 import type { SiteSettings } from "@/types/settings";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
  * don't exist), ScentStory, and Newsletter (no signup endpoint yet).
  */
 export default async function HomePage() {
-  const settings = await getSiteSettings();
+  const [settings, shipping] = await Promise.all([getSiteSettings(), getShippingRules()]);
   const { homepage, promo_banner: promo } = settings;
 
   const [bestsellers, signature, mood] = await Promise.all([
@@ -45,7 +46,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      <HowItWorks />
+      <HowItWorks shipping={shipping} />
       {promoLive && <PromoBanner promo={promo} />}
       {bestsellers.length > 0 && (
         <Bestsellers products={bestsellers} title={homepage.bestsellers_title} intro={homepage.bestsellers_intro} />
@@ -62,7 +63,7 @@ export default async function HomePage() {
         />
       )}
       <Testimonials />
-      <ShopCta />
+      <ShopCta shipping={shipping} />
     </>
   );
 }

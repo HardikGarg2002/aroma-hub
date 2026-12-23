@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { SOCIAL_LINKS, type NavLink } from "@/lib/navigation";
+import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
+import { Logo } from "@/components/ui/Logo";
 
 interface MobileMenuProps {
   links: readonly NavLink[];
@@ -49,7 +51,7 @@ export function MobileMenu({ links, open, onClose }: MobileMenuProps) {
           transition={{ duration: 0.65, ease: EASE_IN_OUT }}
         >
           <div className="shell flex h-20 shrink-0 items-center justify-between">
-            <span className="font-display text-2xl tracking-[0.18em] uppercase">Aromahub</span>
+            <Logo variant="stacked" className="h-16" />
             <button
               type="button"
               onClick={onClose}
@@ -107,9 +109,10 @@ export function MobileMenu({ links, open, onClose }: MobileMenuProps) {
                 href={social.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted"
+                aria-label={`Aromahub on ${social.label}`}
+                className="-m-1 rounded-[30%] p-1"
               >
-                {social.label}
+                <InstagramIcon className="h-10 w-10" />
               </a>
             ))}
           </m.div>

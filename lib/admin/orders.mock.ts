@@ -1,10 +1,12 @@
-import type { AdminOrder, AdminOrderItem, NewOrder, OrderStatus, OrderSummary, PaymentStatus } from "@/types/admin";
+import type { AdminOrder, AdminOrderItem, NewOrder, OrderStatus, OrderSummary, OrderTaxRecord, PaymentStatus } from "@/types/admin";
 // The products facade, not products.mock: with ADMIN_ORDERS_SOURCE=mock and
 // products on Supabase, sample orders are made of the real catalogue.
 import { listProducts } from "./products";
 import { deductStock } from "./products.mock";
 import { usingSupabase } from "./data-source";
-import { shippingFor, taxRate } from "@/lib/checkout/pricing";
+import { taxRate } from "@/lib/checkout/pricing";
+import { shippingFor } from "@/lib/shipping/rules";
+import { SHIPPING_DEFAULTS } from "@/types/shipping";
 
 /**
  * Mock order store — same contract as lib/admin/products.ts: in memory,
@@ -106,8 +108,8 @@ async function seed(): Promise<AdminOrder[]> {
     const subtotal = round(items.reduce((sum, it) => sum + it.unit_price * it.quantity, 0));
     // About one order in three used the best coupon it qualified for.
     const discount = rand() < 0.33 ? (COUPONS.find(([min]) => subtotal >= min)?.[1] ?? 0) : 0;
-    // Same rules as real checkout (lib/checkout/pricing.ts).
-    const shipping = shippingFor(subtotal - discount);
+    // Same rules as real checkout (lib/shipping/rules.ts), at the default rates.
+    const shipping = shippingFor(subtotal - discount, province, SHIPPING_DEFAULTS);
     const tax = round((subtotal - discount + shipping) * taxRate(province));
 
     orders.push({
@@ -147,6 +149,24 @@ export async function listOrdersSince(since: string | null): Promise<OrderSummar
   return (await orders())
     .filter((o) => !since || Date.parse(o.created_at) >= Date.parse(since))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function listOrderTaxSince(since: string | null): Promise<OrderTaxRecord[]> {
+  return (await orders())
+    .filter((o) => !since || Date.parse(o.created_at) >= Date.parse(since))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((o) => ({
+      id: o.id,
+      status: o.status,
+      payment_status: o.payment_status,
+      subtotal: o.subtotal,
+      discount: o.discount,
+      shipping: o.shipping,
+      tax: o.tax,
+      currency: o.currency,
+      created_at: o.created_at,
+      province: o.shipping_address.province,
+    }));
 }
 
 export async function listOrdersPage(page: number, pageSize: number, status?: OrderStatus): Promise<OrderSummary[]> {

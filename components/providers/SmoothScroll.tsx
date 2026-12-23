@@ -45,6 +45,8 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
         touchMultiplier: 1.6,
+        // Smooth-scroll in-page links (the product page's "#reviews"), clear of the fixed header.
+        anchors: { offset: -96 },
       });
 
       lenis.on("scroll", ScrollTrigger.update);

@@ -50,6 +50,7 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
         label={tag ? "Shop" : "Shop All"}
         title={tag ? tag.name : "Every fragrance"}
         intro={tag?.description ?? `${all.length} ${all.length === 1 ? "composition" : "compositions"}, each in extrait strength.`}
+        rule={false}
       />
 
       <ShopBrowser

@@ -78,6 +78,8 @@ function seedTagIds(name: string): string[] {
     ...(gender ? [tagSeedId("gender", gender)] : []),
     ...moods.map((m) => tagSeedId("mood", m)),
     ...(family ? [tagSeedId("family", family)] : []),
+    // Every seed product is a perfume, as 0014_product_categories.sql backfills.
+    tagSeedId("category", "perfumes"),
   ];
 }
 

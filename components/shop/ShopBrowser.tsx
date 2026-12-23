@@ -19,6 +19,7 @@ import {
   ShopFilterForm,
   ShopFiltersProvider,
   SortSelect,
+  StickyFilterBar,
   type FilterTarget,
 } from "./ShopFilterControls";
 
@@ -74,9 +75,7 @@ export function ShopBrowser({
       ? [
           {
             key: "price",
-            label: `${filters.min !== null ? formatMoney(filters.min, currency) : "Any"} – ${
-              filters.max !== null ? formatMoney(filters.max, currency) : "any"
-            }`,
+            label: `${filters.min !== null ? formatMoney(filters.min, currency) : "Any"} – ${filters.max !== null ? formatMoney(filters.max, currency) : "any"}`,
             href: hrefFor({ ...filters, min: null, max: null }),
             target: [{ name: "min" }, { name: "max" }],
           },
@@ -87,25 +86,33 @@ export function ShopBrowser({
   return (
     <ShopFiltersProvider>
       <div className="mt-10 lg:mt-14">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-4">
-          <div className="flex items-center gap-5">
-            <OpenSheetButton className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.16em] lg:hidden">
+        {/*
+          Toolbar. Below lg: a two-part bar, Filters | Sort, each half one big tap target,
+          with the count on its own line underneath.
+          lg and up: the count on the left, the sort on the right.
+        */}
+        <StickyFilterBar>
+          <div className="grid grid-cols-2 divide-x divide-line border-y border-line lg:flex lg:items-center lg:justify-between lg:divide-x-0 lg:py-4">
+            <OpenSheetButton className="flex h-12 items-center justify-center gap-2.5 text-[12px] font-medium uppercase tracking-[0.16em] transition-colors active:bg-ink/5 lg:hidden">
               <FilterIcon />
-              Filters{count > 0 && ` (${count})`}
+              Filters
+              {count > 0 && (
+                <span className="inline-flex size-5 items-center justify-center rounded-full bg-ink text-[10px] tracking-normal text-bone">
+                  {count}
+                </span>
+              )}
             </OpenSheetButton>
-            <ResultCount total={total} className="text-[13px] text-muted" />
-          </div>
+            <ResultCount total={total} className="hidden text-[13px] text-muted lg:block" />
 
-          <label className="flex items-center gap-3 text-[12px] uppercase tracking-[0.14em]">
-            <span className="text-muted">Sort</span>
             <SortSelect form={FORM_ID} value={filters.sort} />
-          </label>
-        </div>
+          </div>
+        </StickyFilterBar>
+
+        <ResultCount total={total} className="mt-4 text-[12px] text-muted lg:hidden" />
 
         {/* Active filters */}
         {chips.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-4">
             {chips.map((c) => (
               <RemoveFilterLink
                 key={c.key}

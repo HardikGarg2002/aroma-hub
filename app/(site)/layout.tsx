@@ -11,25 +11,33 @@ import { Cursor } from "@/components/ui/Cursor";
 import { LoaderCurtain } from "@/components/ui/LoaderCurtain";
 import { getSiteSettings } from "@/lib/settings";
 import { getTagGroupBySlug } from "@/lib/catalog";
+import { getShippingRules } from "@/lib/shipping";
+import { fillShippingToken } from "@/lib/shipping/rules";
 import { buildFooterColumns, buildNavLinks } from "@/lib/navigation";
 import { whatsappLink } from "@/types/settings";
 
 /** Public storefront shell: smooth scroll, custom cursor, header and footer. */
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
-  const [settings, gender, mood, occasion, season] = await Promise.all([
+  const [settings, shipping, category, gender, mood, occasion, season] = await Promise.all([
     getSiteSettings(),
+    getShippingRules(),
+    getTagGroupBySlug("category"),
     getTagGroupBySlug("gender"),
     getTagGroupBySlug("mood"),
     getTagGroupBySlug("occasion"),
     getTagGroupBySlug("season"),
   ]);
-  const navLinks = buildNavLinks(gender);
+  const navLinks = buildNavLinks({ category, gender });
   const { announcement, whatsapp, popup } = settings;
 
-  const announcements = announcement.enabled && announcement.messages.length ? announcement.messages : null;
+  const messages = announcement.enabled
+    ? announcement.messages.flatMap((m) => fillShippingToken(m, shipping) ?? [])
+    : [];
+  const announcements = messages.length ? messages : null;
   const chatHref = whatsapp.floating ? whatsappLink(whatsapp, whatsapp.general_message) : null;
 
   const footerColumns = buildFooterColumns({
+    category,
     mood,
     occasion,
     season,
@@ -44,8 +52,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
 
         <Header
           announcements={announcements}
-          navLinks={navLinks}
-          desktopNav={<NavLinks links={navLinks} className="hidden lg:flex" />}
+          navLinks={navLinks.mobile}
+          desktopNav={<NavLinks links={navLinks.desktop} className="hidden lg:flex" />}
         />
 
         <main className="flex-1">{children}</main>

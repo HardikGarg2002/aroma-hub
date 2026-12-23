@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { AdminOrder, NewOrder, OrderStatus, OrderSummary, PaymentStatus } from "@/types/admin";
+import type { AdminOrder, NewOrder, OrderStatus, OrderSummary, OrderTaxRecord, PaymentStatus } from "@/types/admin";
 import type { Database } from "@/types/database";
 
 /**
@@ -20,6 +20,10 @@ const COLUMNS =
 /** OrderSummary's columns: leaves out the address and other details lists don't show. */
 const SUMMARY_COLUMNS =
   "id, order_number, status, payment_status, customer_name, customer_email, items, total, currency, created_at" as const;
+
+/** OrderTaxRecord's columns: the amounts, plus the address for its province. */
+const TAX_COLUMNS =
+  "id, status, payment_status, subtotal, discount, shipping, tax, currency, created_at, shipping_address" as const;
 
 /** postgres `numeric` arrives as a string over PostgREST; AdminOrder wants numbers. */
 type Row = Database["public"]["Tables"]["orders"]["Row"];
@@ -76,6 +80,27 @@ export async function listOrdersSince(since: string | null): Promise<OrderSummar
       .range(offset, offset + BATCH - 1);
   });
   return rows.map(toSummary).reverse();
+}
+
+/** Tax-relevant amounts of orders placed since `since` (ISO-8601), or of all orders if null. Newest first. */
+export async function listOrderTaxSince(since: string | null): Promise<OrderTaxRecord[]> {
+  const rows = await fetchAll((offset) => {
+    const query = supabaseAdmin().from(TABLE).select(TAX_COLUMNS, { count: "exact" });
+    return (since ? query.gte("created_at", since) : query)
+      .order("created_at")
+      .order("id")
+      .range(offset, offset + BATCH - 1);
+  });
+  return rows
+    .map(({ shipping_address, ...row }) => ({
+      ...row,
+      subtotal: Number(row.subtotal),
+      discount: Number(row.discount),
+      shipping: Number(row.shipping),
+      tax: Number(row.tax),
+      province: shipping_address?.province ?? "",
+    }))
+    .reverse();
 }
 
 /** One page of orders, newest first, optionally of a single status. Pages start at 1. */
