@@ -57,7 +57,16 @@ export default async function FindYourScentPage() {
               </h2>
               <ul className="grid gap-x-8 sm:grid-cols-2">
                 {section.options.map((option, i) => (
-                  <FadeIn key={option.slug} as="li" delay={(i % 2) * 0.06} y={16}>
+                  <FadeIn
+                    key={option.slug}
+                    as="li"
+                    delay={(i % 2) * 0.06}
+                    y={16}
+                    // The section divider closes the list, so the last row keeps no
+                    // underline of its own (that read as a stray double rule): the
+                    // last item, and on two columns also the left cell of a full last row.
+                    className="[&:last-child>a]:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)>a]:border-b-0"
+                  >
                     <Link
                       href={`/shop?${section.slug}=${option.slug}`}
                       className="group block h-full border-b border-line py-5"

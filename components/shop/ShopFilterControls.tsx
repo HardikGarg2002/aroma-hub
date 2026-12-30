@@ -163,12 +163,20 @@ export function ShopFilterForm({
       role={sheetOpen ? "dialog" : undefined}
       aria-modal={sheetOpen || undefined}
       aria-label="Filters"
+      // The sheet (small screens) and the sidebar (large) scroll on their own, natively.
+      data-lenis-prevent
       className={cn(
         // Small screens: an off-canvas sheet.
         "fixed inset-y-0 left-0 z-[96] flex w-[min(88vw,380px)] flex-col bg-bone transition-[translate,visibility] duration-[450ms] ease-out-expo",
         sheetOpen ? "visible translate-x-0" : "invisible -translate-x-full",
-        // Large screens: the sticky sidebar.
-        "lg:visible lg:sticky lg:top-28 lg:z-auto lg:block lg:w-auto lg:translate-x-0 lg:bg-transparent lg:transition-none",
+        // Large screens: the sticky sidebar. It pins just under the header and
+        // follows it in and out (the header publishes --header-offset), and it
+        // never runs past the bottom of the viewport: when the groups are taller
+        // than the space, the sidebar scrolls by itself, so Season and Price stay
+        // reachable instead of hanging off-screen until the grid ends.
+        "lg:visible lg:sticky lg:top-[calc(var(--header-offset,0px)+1.5rem)] lg:z-auto lg:block lg:w-auto lg:translate-x-0 lg:bg-transparent",
+        "lg:max-h-[calc(100dvh-var(--header-offset,0px)-3rem)] lg:overflow-y-auto lg:pr-3 lg:[scrollbar-width:thin]",
+        "lg:transition-[top,max-height] lg:duration-500",
       )}
     >
       {children}

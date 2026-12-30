@@ -154,7 +154,7 @@ export function ShopBrowser({
                 </CloseSheetButton>
               </div>
 
-              <div className="flex-1 overflow-y-auto px-5 py-6 lg:overflow-visible lg:p-0" data-lenis-prevent>
+              <div className="flex-1 overflow-y-auto px-5 py-6 lg:overflow-visible lg:p-0">
                 <div className="divide-y divide-line">
                   {facets.map((g) => (
                     <FacetGroupFields key={g.slug} group={g} filters={filters} />
