@@ -6,8 +6,8 @@ import { cn } from "@/lib/cn";
 import { BLUR, canOptimize } from "@/lib/images";
 
 /**
- * Product page images: a swipeable, scroll-snapping frame with thumbnails
- * below. With a single image it is just the frame.
+ * Product page images: a swipeable, scroll-snapping frame with prev/next
+ * arrows over it and thumbnails below. With a single image it is just the frame.
  *
  * Until the two-column layout, thumbnails stay in one row that scrolls
  * sideways, so more images never push the name and price further down.
@@ -43,28 +43,37 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
 
   return (
     <div role="group" aria-label={`${name} images`}>
-      <div
-        ref={track}
-        // Focusable so the arrow keys can scroll it.
-        tabIndex={several ? 0 : undefined}
-        onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[2px] bg-paper [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {images.map((src, i) => (
-          <div key={src} className="relative h-full w-full shrink-0 snap-center">
-            <Image
-              src={src}
-              alt={several ? `${name}, image ${i + 1} of ${images.length}` : name}
-              fill
-              preload={i === 0}
-              sizes="(max-width: 1024px) 92vw, 52vw"
-              placeholder="blur"
-              blurDataURL={BLUR}
-              unoptimized={!canOptimize(src)}
-              className="object-cover"
-            />
-          </div>
-        ))}
+      <div className="relative">
+        <div
+          ref={track}
+          // Focusable so the arrow keys can scroll it.
+          tabIndex={several ? 0 : undefined}
+          onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[2px] bg-paper [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {images.map((src, i) => (
+            <div key={src} className="relative h-full w-full shrink-0 snap-center">
+              <Image
+                src={src}
+                alt={several ? `${name}, image ${i + 1} of ${images.length}` : name}
+                fill
+                preload={i === 0}
+                sizes="(max-width: 1024px) 92vw, 52vw"
+                placeholder="blur"
+                blurDataURL={BLUR}
+                unoptimized={!canOptimize(src)}
+                className="object-cover"
+              />
+            </div>
+          ))}
+        </div>
+
+        {several && (
+          <>
+            <GalleryArrow direction="prev" disabled={active === 0} onClick={() => show(active - 1)} />
+            <GalleryArrow direction="next" disabled={active === images.length - 1} onClick={() => show(active + 1)} />
+          </>
+        )}
       </div>
 
       {several && (
@@ -92,6 +101,38 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
         </ul>
       )}
     </div>
+  );
+}
+
+/** Round prev/next button over the frame. Dims at either end instead of wrapping around. */
+function GalleryArrow({
+  direction,
+  disabled,
+  onClick,
+}: {
+  direction: "prev" | "next";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const prev = direction === "prev";
+  return (
+    <button
+      type="button"
+      onClick={disabled ? undefined : onClick}
+      aria-label={prev ? "Previous image" : "Next image"}
+      // aria-disabled, not disabled: a button that becomes disabled while
+      // focused drops focus to the page, losing a keyboard user's place.
+      aria-disabled={disabled || undefined}
+      className={cn(
+        "absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-bone/85 text-ink shadow-sm backdrop-blur-sm transition-[opacity,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+        prev ? "left-3" : "right-3",
+        disabled ? "cursor-default opacity-40" : "hover:bg-bone",
+      )}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d={prev ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }
 
